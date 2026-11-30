@@ -1,6 +1,6 @@
 # LinkSolva reliability and scale roadmap
 
-Updated 15 November 2026.
+Updated 30 November 2026.
 
 ## Goal
 
@@ -8,8 +8,8 @@ Make scans finish predictably, preserve trustworthy evidence, and stay within sh
 
 ## Current state
 
-- The release is 1.0.25. 1.0.24 merged DNS-pinned cURL checks, fail-closed proxy handling, occurrence-specific repairs, and cursor-based postmeta traversal; 1.0.25 fixes saved-scan redirect evidence, clears the continuation event on uninstall, and documents the 1.0.12-1.0.20 changelog gap.
-- The current candidate uses atomic URL and occurrence upserts, refreshes admin findings less often, adapts its polling delay, schedules short WP-Cron continuations, and reports when pinned transport is unavailable. Large-site discovery now loads post objects in batches instead of fetching each post again by ID. The latest 30,000-source run used about 54% fewer database queries than the earlier candidate, though its no-network runtime remains about 54 seconds.
+- The release is 1.2.5, prepared against the WordPress.org readiness gate in `tests/wordpress-org-readiness.php`. It carries the 1.0.24 safety and scan work, the 1.0.25 evidence and lifecycle fixes, and request-target hardening for IPv4 addresses encoded in IPv6 translation prefixes and for ambiguous numeric host forms.
+- The 1.0.24 line introduced atomic URL and occurrence upserts, less frequent admin refreshes, adaptive polling, short WP-Cron continuations, and a warning when pinned transport is unavailable. Large-site discovery now loads post objects in batches instead of fetching each post again by ID. The latest 30,000-source run used about 54% fewer database queries than the earlier candidate, though its no-network runtime remains about 54 seconds.
 - The plugin already has bounded workers, resumable discovery, URL-level evidence, scan history, source-aware repair/undo, and CI checks for PHP 7.4/8.4, Plugin Check, WordPress integration, and browser behavior.
 - WP-Cron is traffic-driven. Shorter continuation events reduce idle time on active sites, but a system cron is still needed for dependable work on low-traffic sites.
 
@@ -37,9 +37,20 @@ The updated candidate reduces query count by about 33% for the 2,000-URL fixture
 
 All scan fixtures reject network requests. These are local synthetic CI measurements, not live-link timings, customer-host performance, or a comparison with cloud scanners. Record the exact commit, PHP version, WordPress version, database version, requests made, query count, elapsed worker time, and peak memory with every new result. The findings-list test is a 20-row page, not a 2,000-row page.
 
-## Release candidate 1.0.24 — make scan work safe and responsive
+## Release 1.2.5 — WordPress.org publication
+**Status: release checks run in the Plugin quality workflow on every push: PHP 7.4/8.4 syntax, strict WordPress Plugin Check on the packaged build, WordPress integration, browser checks, and the WordPress.org readiness gate (headers, short description, tags, screenshot count, directory assets, changelog, text domain).**
+- Version 1.2.5 folds in the 1.0.25 evidence and lifecycle fixes and adds request-target hardening: private, loopback, and metadata IPv4 targets reached through IPv6 translation prefixes are rejected, and numeric host forms that are not valid IP literals are refused before DNS.
+- No option, hook, table, or text-domain name changes. Upgrades keep findings, saved history, and repair records.
+- The readiness gate fails the build when the plugin header, `Stable tag`, changelog entry, screenshots, banner, icons, text domain, or Domain Path drift from the directory contract.
+### Release gates
+- PHP 7.4 and 8.4 syntax and release metadata pass.
+- Strict Plugin Check passes on the packaged build.
+- WordPress scan integration and browser checks pass.
+- The distributed ZIP contains only runtime files (no tests, CI, roadmap, or directory assets).
 
-**Status: implementation and release checks complete in PR #9. All five CI jobs passed on code commit `d56a25b`; strict Plugin Check reported no errors, PHP 7.4/8.4 checks passed, and the WordPress.org package was built and inspected. The 1.0.24 candidate cuts large sparse-scan queries by about 54% against the reference, but its roughly 54-second synthetic runtime still needs profiling and paired repeats.**
+## Release 1.0.24 — make scan work safe and responsive
+
+**Status: shipped. Implementation and release checks completed in PR #9. All five CI jobs passed on code commit `d56a25b`; strict Plugin Check reported no errors, PHP 7.4/8.4 checks passed, and the WordPress.org package was built and inspected. The 1.0.24 candidate cuts large sparse-scan queries by about 54% against the reference, but its roughly 54-second synthetic runtime still needs profiling and paired repeats.**
 
 - Pin each permitted HTTP connection to the validated DNS address. Fail closed for unsupported cURL transports, proxy routes, and WordPress outbound-block policies.
 - Repair only the recorded source occurrence; detect source edits before changing or undoing content.
