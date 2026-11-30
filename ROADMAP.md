@@ -8,8 +8,7 @@ Make scans finish predictably, preserve trustworthy evidence, and stay within sh
 
 ## Current state
 
-- The WordPress.org release is 1.0.23. PR #9 is the superseding 1.0.24 release candidate; PR #8 has been superseded and is not the release source.
-- PR #9 carries forward DNS-pinned cURL checks, fail-closed proxy handling, occurrence-specific repairs, and cursor-based postmeta traversal.
+- The release is 1.0.25. 1.0.24 merged DNS-pinned cURL checks, fail-closed proxy handling, occurrence-specific repairs, and cursor-based postmeta traversal; 1.0.25 fixes saved-scan redirect evidence, clears the continuation event on uninstall, and documents the 1.0.12-1.0.20 changelog gap.
 - The current candidate uses atomic URL and occurrence upserts, refreshes admin findings less often, adapts its polling delay, schedules short WP-Cron continuations, and reports when pinned transport is unavailable. Large-site discovery now loads post objects in batches instead of fetching each post again by ID. The latest 30,000-source run used about 54% fewer database queries than the earlier candidate, though its no-network runtime remains about 54 seconds.
 - The plugin already has bounded workers, resumable discovery, URL-level evidence, scan history, source-aware repair/undo, and CI checks for PHP 7.4/8.4, Plugin Check, WordPress integration, and browser behavior.
 - WP-Cron is traffic-driven. Shorter continuation events reduce idle time on active sites, but a system cron is still needed for dependable work on low-traffic sites.

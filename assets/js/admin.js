@@ -394,7 +394,7 @@
 			return '<article class="sblc-occurrence"><strong>' + escapeHtml(item.source_title || t('Untitled source')) + '</strong><p>' + escapeHtml(item.source_type) + ' · ' + escapeHtml(item.source_field) + ' · ' + escapeHtml(item.location) + '</p><p><a href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('Open source')) + '</a></p><p>' + escapeHtml(item.context || item.anchor_text || '') + '</p></article>';
 		}).join('');
 		var history = (data.request_history || []).map(function (item) { return '<li><code>' + escapeHtml(item.method) + '</code><span>' + escapeHtml(item.status || item.message || t('No response')) + '</span><span>' + escapeHtml(item.duration || 0) + 's</span></li>'; }).join('');
-		var redirects = (data.redirect_chain || []).map(function (item) { return '<li><span>' + escapeHtml(item.url || item) + '</span><span>' + escapeHtml(item.status || '') + '</span></li>'; }).join('');
+		var redirects = (data.redirect_chain || []).map(function (item) { return '<li><span>' + escapeHtml(item.status) + '</span><span>' + escapeHtml(item.from) + '</span><span>→ ' + escapeHtml(item.to) + '</span></li>'; }).join('');
 		var drawer = document.createElement('div');
 		drawer.className = 'sblc-drawer-backdrop';
 		drawer.setAttribute('role', 'presentation');
