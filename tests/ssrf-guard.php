@@ -43,7 +43,32 @@ $cases = array(
 	'non-http scheme'             => array( 'ftp://example.com/file', false, 'invalid_scheme' ),
 	'nonstandard external port'   => array( 'https://example.com:8080/', false, 'blocked_port' ),
 	'public IPv4 literal'         => array( 'https://8.8.8.8/', true, '' ),
+	'IPv4-compatible loopback IPv6' => array( 'http://[::7f00:1]/', false, 'blocked_address' ),
+	'IPv4-compatible private IPv6' => array( 'http://[::a00:1]/', false, 'blocked_address' ),
+	'NAT64 metadata IPv4'         => array( 'http://[64:ff9b::a9fe:a9fe]/', false, 'blocked_address' ),
+	'6to4 loopback IPv4'          => array( 'http://[2002:7f00:1::]/', false, 'blocked_address' ),
+	'Teredo prefix'               => array( 'http://[2001::1]/', false, 'blocked_address' ),
+	'local-use NAT64 prefix'      => array( 'http://[64:ff9b:1::1]/', false, 'blocked_address' ),
+	'public IPv4 over NAT64'      => array( 'http://[64:ff9b::808:808]/', true, '' ),
+	'public IPv4 over 6to4'       => array( 'http://[2002:808:808::]/', true, '' ),
+	'decimal host form'           => array( 'http://2130706433/', false, 'blocked_address' ),
+	'hexadecimal host form'       => array( 'http://0x7f000001/', false, 'blocked_address' ),
+	'octal host form'             => array( 'http://0177.0.0.1/', false, 'blocked_address' ),
+	'short-form host'             => array( 'http://127.1/', false, 'blocked_address' ),
 	'public IPv6 literal'         => array( 'https://[2001:4860:4860::8888]/', true, '' ),
+);
+
+$bypass_cases = array(
+	'unspecified address'             => 'http://0.0.0.0/',
+	'compressed IPv4-mapped IPv6'     => 'http://[0:0:0:0:0:ffff:7f00:1]/',
+	'trailing-dot localhost'          => 'http://localhost./',
+	'uppercase localhost'             => 'http://LOCALHOST/',
+	'reserved local hostname'         => 'http://printer.local/',
+	'cloud metadata hostname'         => 'http://metadata.google.internal/',
+	'trailing-dot loopback'           => 'http://127.0.0.1./',
+	'IPv6 zone identifier'            => 'http://[fe80::1%25eth0]/',
+	'resolver-based loopback name'    => 'http://127.0.0.1.nip.io/',
+	'alternate service port'          => 'https://example.com:6379/',
 );
 
 foreach ( $cases as $label => $case ) {
@@ -54,6 +79,15 @@ foreach ( $cases as $label => $case ) {
 	}
 }
 
+foreach ( $bypass_cases as $label => $url ) {
+	$result = Ssrf_Guard::validate( $url );
+	if ( ! empty( $result['safe'] ) ) {
+		fwrite( STDERR, sprintf( "%s: bypass payload was accepted (%s)\n", $label, $url ) );
+		exit( 1 );
+	}
+}
+
+// Confirm the private-address exception is limited to the configured site authority.
 $GLOBALS['sblc_home_url'] = 'https://127.0.0.1';
 $site_target              = Ssrf_Guard::validate( 'https://127.0.0.1/' );
 if ( empty( $site_target['safe'] ) || '' !== $site_target['code'] ) {
@@ -87,4 +121,4 @@ if ( ! empty( $other_configured_port['safe'] ) || 'blocked_port' !== $other_conf
 	exit( 1 );
 }
 
-echo sprintf( "SSRF guard regression checks passed (%d cases).\n", count( $cases ) + 6 );
+echo sprintf( "SSRF guard regression checks passed (%d cases).\n", count( $cases ) + count( $bypass_cases ) + 6 );

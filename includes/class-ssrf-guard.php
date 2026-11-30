@@ -37,7 +37,9 @@ final class Ssrf_Guard {
 		'::1/128',
 		'::ffff:0:0/96',
 		'100::/64',
+		'2001::/32',
 		'2001:db8::/32',
+		'64:ff9b:1::/48',
 		'fc00::/7',
 		'fe80::/10',
 		'ff00::/8',
@@ -109,6 +111,14 @@ final class Ssrf_Guard {
 			);
 		}
 
+		if ( self::is_ambiguous_numeric_host( $host ) ) {
+			return array(
+				'safe' => false,
+				'code' => 'blocked_address',
+				'host' => $host,
+			);
+		}
+
 		$addresses = self::resolve( $host );
 		if ( empty( $addresses ) ) {
 			return array(
@@ -152,6 +162,29 @@ final class Ssrf_Guard {
 	private static function is_forbidden_hostname( $host ) {
 		return in_array( $host, array( 'localhost', 'localhost.localdomain', 'ip6-localhost', 'metadata.google.internal' ), true )
 			|| (bool) preg_match( '/\.(local|internal|intranet|lan)$/i', $host );
+	}
+
+	/**
+	 * Reject numeric host forms that resolvers may reinterpret as loopback or private.
+	 *
+	 * A host such as 0177.0.0.1 or 2130706433 is not a valid dotted IPv4 literal,
+	 * but some libc resolvers treat it as one. Refuse it instead of depending on
+	 * the host resolver.
+	 *
+	 * @param string $host Host name.
+	 * @return bool
+	 */
+	private static function is_ambiguous_numeric_host( $host ) {
+		if ( '' === $host ) {
+			return false;
+		}
+		if ( ctype_digit( $host ) ) {
+			return true;
+		}
+		if ( preg_match( '/^0x[0-9a-f]+$/i', $host ) ) {
+			return true;
+		}
+		return (bool) preg_match( '/^[0-9.]+$/', $host );
 	}
 
 	/**
@@ -207,6 +240,12 @@ final class Ssrf_Guard {
 		if ( false === $packed ) {
 			return true;
 		}
+		if ( 16 === strlen( $packed ) ) {
+			$embedded = self::embedded_ipv4( $packed );
+			if ( '' !== $embedded && self::is_blocked_ip( $embedded ) ) {
+				return true;
+			}
+		}
 		foreach ( self::$blocked_ranges as $cidr ) {
 			list( $network, $prefix ) = explode( '/', $cidr, 2 );
 			$network_packed           = inet_pton( $network );
@@ -224,5 +263,27 @@ final class Ssrf_Guard {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Return the IPv4 address carried by a well-known IPv6 translation prefix.
+	 *
+	 * @param string $packed Binary IPv6 address.
+	 * @return string Dotted IPv4 address, or an empty string when none is embedded.
+	 */
+	private static function embedded_ipv4( $packed ) {
+		// IPv4-compatible (::/96) and IPv4-mapped (::ffff:0:0/96) carry the last four bytes.
+		if ( 0 === strncmp( $packed, str_repeat( "\0", 12 ), 12 ) || 0 === strncmp( $packed, str_repeat( "\0", 10 ) . "\xff\xff", 12 ) ) {
+			return (string) inet_ntop( substr( $packed, 12, 4 ) );
+		}
+		// NAT64 well-known prefix 64:ff9b::/96.
+		if ( 0 === strncmp( $packed, (string) inet_pton( '64:ff9b::' ), 12 ) ) {
+			return (string) inet_ntop( substr( $packed, 12, 4 ) );
+		}
+		// 6to4 (2002::/16) embeds the destination IPv4 in bytes 2-5.
+		if ( 0 === strncmp( $packed, (string) inet_pton( '2002::' ), 2 ) ) {
+			return (string) inet_ntop( substr( $packed, 2, 4 ) );
+		}
+		return '';
 	}
 }
