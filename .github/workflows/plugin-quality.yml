@@ -52,6 +52,9 @@ jobs:
       - name: Check saved-scan redirect evidence
         run: node tests/history-evidence-ui.js
 
+      - name: Check WordPress.org directory readiness
+        run: php tests/wordpress-org-readiness.php
+
       - name: Check scheduled hook cleanup
         run: |
           python3 - <<'PY'

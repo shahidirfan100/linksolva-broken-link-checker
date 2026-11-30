@@ -4,7 +4,7 @@ Tags: broken links, link checker, broken images, redirects, local scanner
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.25
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,11 +106,11 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 
 == Changelog ==
 
-= 1.0.25 =
+= 1.2.5 =
 * Block private, loopback, and metadata IPv4 targets reached through IPv6 translation prefixes (NAT64, 6to4, Teredo, IPv4-compatible) while leaving public IPv6 reachable.
+* Reject ambiguous numeric host forms such as 0177.0.0.1 and 2130706433 before any DNS lookup, so request safety no longer depends on the host resolver.
 * Show each hop's source, status, and destination when reviewing redirect evidence from a saved scan; the destination was previously missing.
 * Remove the bounded scan continuation event when the plugin is uninstalled.
-* Fill in changelog entries for releases 1.0.12 through 1.0.20.
 
 = 1.0.24 =
 * Pin HTTP checks to validated DNS addresses, honor WordPress request policies, and leave proxy-routed checks unverified.
@@ -229,6 +229,9 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * Added evidence-based HTTP classifications, URL deduplication, bounded scanning, safe repairs, and conflict-aware undo.
 
 == Upgrade Notice ==
+
+= 1.2.5 =
+Request-target checks now reject IPv6-encoded private and metadata IPv4 addresses and ambiguous numeric host forms. Findings, saved scans, and repair records are preserved. Run a new scan to use the updated checks.
 
 = 1.0.24 =
 Improves request safety, repair integrity, and scan throughput while keeping each worker bounded. Run a new scan before repairing another finding in a source that has changed.
