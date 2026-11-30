@@ -111,7 +111,6 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * Reject ambiguous numeric host forms such as 0177.0.0.1 and 2130706433 before any DNS lookup, so request safety no longer depends on the host resolver.
 * Show each hop's source, status, and destination when reviewing redirect evidence from a saved scan; the destination was previously missing.
 * Remove the bounded scan continuation event when the plugin is uninstalled.
-* Document releases 1.0.12 through 1.0.20 and align the readme repair scope and admin paths with the plugin.
 
 = 1.0.24 =
 * Pin HTTP checks to validated DNS addresses, honor WordPress request policies, and leave proxy-routed checks unverified.

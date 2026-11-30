@@ -74,8 +74,29 @@ if ( 'trunk' === $header['Stable tag'] || $version[1] !== $header['Stable tag'] 
 
 $changelog = substr( $readme, strpos( $readme, '== Changelog ==' ) );
 $changelog = substr( $changelog, 0, strpos( $changelog, "\n== ", 3 ) ?: strlen( $changelog ) );
-if ( ! preg_match( '/^= ' . preg_quote( $version[1], '/' ) . ' =$/m', $changelog ) ) {
-	$fail( 'The changelog has no entry for ' . $version[1] . '.' );
+preg_match_all( '/^= ([\d.]+) =$/m', $changelog, $releases );
+$releases = $releases[1];
+if ( empty( $releases ) || $version[1] !== $releases[0] ) {
+	$fail( 'The changelog must start with the release ' . $version[1] . '.' );
+}
+$seen = array();
+$previous = '';
+foreach ( $releases as $release ) {
+	if ( isset( $seen[ $release ] ) ) {
+		$fail( 'The changelog lists ' . $release . ' more than once.' );
+	}
+	$seen[ $release ] = true;
+	if ( '' !== $previous && version_compare( $release, $previous, '>=' ) ) {
+		$fail( 'Changelog entries must be newest first: ' . $release . ' follows ' . $previous . '.' );
+	}
+	$previous = $release;
+}
+$notice_at = strpos( $readme, '== Upgrade Notice ==' );
+if ( false !== $notice_at ) {
+	preg_match_all( '/^= ([\d.]+) =$/m', substr( $readme, $notice_at ), $notices );
+	if ( ! empty( $notices[1] ) && $version[1] !== $notices[1][0] ) {
+		$fail( 'The first upgrade notice must describe ' . $version[1] . '.' );
+	}
 }
 
 $screenshots = 0;
