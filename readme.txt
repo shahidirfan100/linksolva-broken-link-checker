@@ -107,6 +107,7 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 == Changelog ==
 
 = 1.0.25 =
+* Block private, loopback, and metadata IPv4 targets reached through IPv6 translation prefixes (NAT64, 6to4, Teredo, IPv4-compatible) while leaving public IPv6 reachable.
 * Show each hop's source, status, and destination when reviewing redirect evidence from a saved scan; the destination was previously missing.
 * Remove the bounded scan continuation event when the plugin is uninstalled.
 * Fill in changelog entries for releases 1.0.12 through 1.0.20.
