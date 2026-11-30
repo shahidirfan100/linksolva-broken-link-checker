@@ -579,7 +579,12 @@ final class Scanner {
 		$new_serialized = maybe_serialize( $lock );
 		$query          = $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $new_serialized, self::LOCK_OPTION, $old_serialized );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Atomic compare-and-swap lock update; all values are prepared and the options table is trusted.
-		return 1 === (int) $wpdb->query( $query );
+		$acquired = 1 === (int) $wpdb->query( $query );
+		if ( $acquired ) {
+			// The direct update bypassed the options cache, so drop the stale value before it is read again.
+			wp_cache_delete( self::LOCK_OPTION, 'options' );
+		}
+		return $acquired;
 	}
 
 	/**
@@ -606,7 +611,11 @@ final class Scanner {
 		$new_serialized = maybe_serialize( $lock );
 		$query          = $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $new_serialized, self::WORKER_LOCK_OPTION, $old_serialized );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCache, WordPress.DB.PreparedSQL.NotPrepared -- Atomic compare-and-swap recovery for an abandoned worker lock; all values are prepared.
-		return 1 === (int) $wpdb->query( $query ) ? $lock : false;
+		$acquired = 1 === (int) $wpdb->query( $query );
+		if ( $acquired ) {
+			wp_cache_delete( self::WORKER_LOCK_OPTION, 'options' );
+		}
+		return $acquired ? $lock : false;
 	}
 
 	/**

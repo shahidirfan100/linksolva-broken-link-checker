@@ -4,7 +4,7 @@ Tags: broken links, link checker, broken images, redirects, local scanner
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.24
+Stable tag: 1.0.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,7 +40,7 @@ Completed and stopped scan results can be kept locally for later review. Choose 
 
 ### Safe repairs
 
-Supported post content, approved comment content, and custom menu URLs can be replaced, unlinked, or marked nofollow. Builder metadata is read-only in this release. Each repair stores the complete before and after source, the user, time, operation, and checksums. Undo is blocked when the source changed after the repair.
+Post content and approved comment content can be replaced, unlinked, or marked nofollow. Custom menu item URLs can be replaced. Builder metadata is read-only in this release. Each repair stores the complete before and after source, the user, time, operation, and checksums. Undo is blocked when the source changed after the repair.
 
 ### Resource controls
 
@@ -54,10 +54,10 @@ This plugin does not create a remote account or transmit data to the developer. 
 
 1. Upload the `linksolva-broken-link-checker` folder to `/wp-content/plugins/`, or install the ZIP from **Plugins → Add New → Upload Plugin**.
 2. Activate the plugin.
-3. Open **Link Checker → Findings**.
-4. Review **Link Checker → Settings** before starting a large scan.
+3. Open **LinkSolva → Findings**.
+4. Review **LinkSolva → Settings** before starting a large scan.
 5. Run a scan and open **Evidence** on any result that needs review.
-6. Open **Link Checker → Scan history** to view results from saved runs.
+6. Open **LinkSolva → Scan history** to view results from saved runs.
 
 == Frequently Asked Questions ==
 
@@ -106,6 +106,11 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 
 == Changelog ==
 
+= 1.0.25 =
+* Show each hop's source, status, and destination when reviewing redirect evidence from a saved scan; the destination was previously missing.
+* Remove the bounded scan continuation event when the plugin is uninstalled.
+* Fill in changelog entries for releases 1.0.12 through 1.0.20.
+
 = 1.0.24 =
 * Pin HTTP checks to validated DNS addresses, honor WordPress request policies, and leave proxy-routed checks unverified.
 * Make repairs target the recorded occurrence, preserve source content and menu item settings, and detect source edits during verification.
@@ -129,6 +134,34 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * Give URL checks more time within the available PHP worker limit and retry timeouts automatically before reporting them for review.
 * Improve scan progress, filtered findings, history, discovery and recovery on larger sites.
 * Hide repair controls for read-only source locations.
+
+= 1.0.20 =
+* Improve findings responsiveness and show repair errors and conflicts in the evidence panel.
+* Hide repair controls for source locations that cannot be safely edited.
+
+= 1.0.19 =
+* Give each URL check more time inside the worker budget and retry timeouts before reporting them for review.
+
+= 1.0.18 =
+* Accelerate bounded discovery on sites with sparse content.
+
+= 1.0.17 =
+* Report discovery database write failures instead of stalling the scan.
+
+= 1.0.16 =
+* Show elapsed scan time and stop counting a scan as active after repeated no-progress worker steps.
+
+= 1.0.15 =
+* Align the live finding counts with the selected filters.
+
+= 1.0.14 =
+* Show scan status across discovery and verification, and time out stalled status requests in the admin.
+
+= 1.0.13 =
+* Improve scan progress and protect saved history when a scan fails.
+
+= 1.0.12 =
+* Add configurable scan history with saved results, source locations, and retention limits.
 
 = 1.0.11 =
 * Added WordPress Plugin Check and PHP syntax checks to GitHub Actions.

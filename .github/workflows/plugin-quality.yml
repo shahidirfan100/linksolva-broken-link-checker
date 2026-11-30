@@ -49,6 +49,27 @@ jobs:
       - name: Check findings filter display
         run: node tests/findings-filters-ui.js
 
+      - name: Check saved-scan redirect evidence
+        run: node tests/history-evidence-ui.js
+
+      - name: Check scheduled hook cleanup
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          scanner = pathlib.Path('includes/class-scanner.php').read_text()
+          uninstall = pathlib.Path('uninstall.php').read_text()
+          match = re.search(r"CONTINUATION_HOOK\s*=\s*'([^']+)'", scanner)
+          if not match:
+              sys.exit('Scanner continuation hook constant not found.')
+          hook = match.group(1)
+          if f"wp_clear_scheduled_hook( '{hook}' )" not in uninstall:
+              sys.exit(f'uninstall.php does not clear the scheduled hook {hook}.')
+          print(f'Uninstall clears scheduled hook: {hook}')
+          PY
+
       - name: Check release version consistency
         run: |
           python3 - <<'PY'
