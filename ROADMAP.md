@@ -117,3 +117,9 @@ Do this before adding more scan features.
 ## Definition of a reliable release
 
 A release is ready when installation and upgrade preserve existing data; scans complete or report why they stopped; every finding has clear HTTP or local-resolution evidence; retries and resume do not duplicate locations; repairs are occurrence-specific and undoable; and tests cover the declared PHP/WordPress/database support range. Feature count and vendor speed claims are not release criteria.
+
+## WordPress 7.2 compatibility and next audit priority
+
+[Broken Link Checker](https://wordpress.org/plugins/broken-link-checker/): Broken Link Checker provides cloud and local scanning. Prioritize repeatable on-site scan budgets: measure peak memory and scan completion on 30,000 synthetic posts and verify resume after an interrupted batch.
+
+Keep WordPress compatibility claims tied to the exact release and checkout exercised by GitHub Actions. Runtime, security, and performance evidence should be reported separately.
