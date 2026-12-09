@@ -2,7 +2,7 @@
 Contributors: shahidirfan100
 Tags: broken links, link checker, broken images, redirects, local scanner
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.2.5
 License: GPLv2 or later
