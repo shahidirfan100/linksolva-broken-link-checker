@@ -233,6 +233,9 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 
 == Upgrade Notice ==
 
+= 1.2.6 =
+Records verified WordPress 7.2 compatibility. No changes to saved scans or repair records.
+
 = 1.2.5 =
 Request-target checks now reject IPv6-encoded private and metadata IPv4 addresses and ambiguous numeric host forms. Findings, saved scans, and repair records are preserved. Run a new scan to use the updated checks.
 
