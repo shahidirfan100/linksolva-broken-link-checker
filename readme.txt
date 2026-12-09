@@ -4,7 +4,7 @@ Tags: broken links, link checker, broken images, redirects, local scanner
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,9 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * WordPress cron may be delayed or disabled by hosting configuration. The findings screen provides manual worker progress.
 
 == Changelog ==
+
+= 1.2.6 =
+* Updated the tested WordPress version to 7.2 after compatibility checks.
 
 = 1.2.5 =
 * Block private, loopback, and metadata IPv4 targets reached through IPv6 translation prefixes (NAT64, 6to4, Teredo, IPv4-compatible) while leaving public IPv6 reachable.
