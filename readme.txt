@@ -14,6 +14,12 @@ Find broken links, redirects, and missing images locally with evidence, safe ret
 
 LinkSolva - Broken Link Checker is a local WordPress tool for administrators who need to know what is genuinely broken before changing content.
 
+= Video walkthrough =
+
+Find the source of a broken link and remove the outdated hyperlink without deleting its text.
+
+https://www.youtube.com/watch?v=tBcsoU_1P1o
+
 It discovers URLs in public posts, pages, public custom post types, approved comments, custom navigation menus, featured images, and optionally scalar custom-field or page-builder data. Findings are grouped by normalized URL, and every matching source location is retained. A check may make more than one HTTP request when it follows redirects or needs a limited GET fallback after HEAD.
 
 The plugin classifies results instead of treating every failed request as a dead link:
