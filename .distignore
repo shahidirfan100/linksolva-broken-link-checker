@@ -3,5 +3,6 @@
 .distignore
 README.md
 ROADMAP.md
+AGENTS.md
 tests
 wordpress-org-assets
