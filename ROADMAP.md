@@ -1,6 +1,36 @@
 # LinkSolva reliability and scale roadmap
 
-Updated 30 November 2026.
+## WordPress.org priorities for 12 December 2026
+
+GitHub readme stable tag **1.2.6**. [Directory snapshot](https://wordpress.org/plugins/linksolva-broken-link-checker/) **1.2.6**, fewer than 10 active installations.
+
+Local scanning alone is common. Show the HTTP evidence behind a finding and the exact occurrence that a repair will change.
+
+### Alternatives a user might consider
+
+| Directory listing | Documented workflow | Active installs |
+| --- | --- | --- |
+| [Listing](https://wordpress.org/plugins/broken-link-checker/) | WPMU DEV offers cloud and local broken-link scans. | 500,000+ |
+| [Listing](https://wordpress.org/plugins/broken-link-checker-seo/) | AIOSEO offers broken-link detection and editing from WordPress. | 200,000+ |
+
+These are published descriptions and rounded install bands observed on the review date. They do not measure search position or comparative performance.
+
+### Next two decisions
+
+1. **First release check** — Repeat the 30,000-source, three-URL fixture five times on the same database. Split discovery from HTTP time. Compare 20,377 queries and 53.74 seconds with the older synthetic run only under matched conditions.
+2. **Next milestone** — Interrupt at discovery, verification and history save with the browser closed. Require all expected occurrences once, a recoverable status and zero timeouts labelled as confirmed missing pages.
+
+### Listing experiment
+
+- **Proposed short description** — Check broken links and missing images locally. Review redirects, fix one occurrence and undo a repair.
+- **First screenshot** — Show one URL on three posts, a temporary timeout and one confirmed missing page. Repair one post and show its history.
+- **FAQ to answer** — How can I tell delayed cron from an unavailable destination?
+
+Record the first 20 WordPress.org results for “WordPress broken link scan stuck” in the same locale each week for eight weeks. Record absence as outside the first 20. Keep the slug fixed. Compare four weeks before and after the description change, log release dates and track the public install band. Treat 10+ active installs as a planning target, not a prediction. If visibility improves without a band change, observe five first-time users attempting the pictured task before adding features.
+
+## Previous plan and supporting evidence
+
+Historical measurement notes from 30 November 2026.
 
 ## Goal
 
@@ -8,7 +38,7 @@ Make scans finish predictably, preserve trustworthy evidence, and stay within sh
 
 ## Current state
 
-- The release is 1.2.5, prepared against the WordPress.org readiness gate in `tests/wordpress-org-readiness.php`. It carries the 1.0.24 safety and scan work, the 1.0.25 evidence and lifecycle fixes, and request-target hardening for IPv4 addresses encoded in IPv6 translation prefixes and for ambiguous numeric host forms.
+- The 1.2.5 baseline was prepared against the WordPress.org readiness gate in `tests/wordpress-org-readiness.php`. It carries the 1.0.24 safety and scan work, the 1.0.25 evidence and lifecycle fixes, and request-target hardening for IPv4 addresses encoded in IPv6 translation prefixes and for ambiguous numeric host forms.
 - The 1.0.24 line introduced atomic URL and occurrence upserts, less frequent admin refreshes, adaptive polling, short WP-Cron continuations, and a warning when pinned transport is unavailable. Large-site discovery now loads post objects in batches instead of fetching each post again by ID. The latest 30,000-source run used about 54% fewer database queries than the earlier candidate, though its no-network runtime remains about 54 seconds.
 - The plugin already has bounded workers, resumable discovery, URL-level evidence, scan history, source-aware repair/undo, and CI checks for PHP 7.4/8.4, Plugin Check, WordPress integration, and browser behavior.
 - WP-Cron is traffic-driven. Shorter continuation events reduce idle time on active sites, but a system cron is still needed for dependable work on low-traffic sites.
@@ -117,9 +147,3 @@ Do this before adding more scan features.
 ## Definition of a reliable release
 
 A release is ready when installation and upgrade preserve existing data; scans complete or report why they stopped; every finding has clear HTTP or local-resolution evidence; retries and resume do not duplicate locations; repairs are occurrence-specific and undoable; and tests cover the declared PHP/WordPress/database support range. Feature count and vendor speed claims are not release criteria.
-
-## WordPress 7.2 compatibility and next audit priority
-
-[Broken Link Checker](https://wordpress.org/plugins/broken-link-checker/): Broken Link Checker provides cloud and local scanning. Prioritize repeatable on-site scan budgets: measure peak memory and scan completion on 30,000 synthetic posts and verify resume after an interrupted batch.
-
-Keep WordPress compatibility claims tied to the exact release and checkout exercised by GitHub Actions. Runtime, security, and performance evidence should be reported separately.
