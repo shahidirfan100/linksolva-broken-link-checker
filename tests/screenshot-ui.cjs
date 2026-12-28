@@ -1,16 +1,22 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { observe, checkViewport } = require('./browser-health.cjs');
 const { execFileSync } = require('child_process');
-let page;
+let page, browser, observer;
+const origin = 'http://127.0.0.1:8080';
+const repairUrl = value => { const url = new URL(value); return url.origin === origin && (url.searchParams.get('rest_route') === '/sblc/v1/repair' || url.pathname === '/wp-json/sblc/v1/repair'); };
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true });
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  observer = await observe(page,'screenshots',{
+    'permission-denied': {url:repairUrl,method:'POST',status:403,count:1},
+    'session-expired': {url:repairUrl,method:'POST',status:401,count:1},
+    'nonce-expired': {url:repairUrl,method:'POST',status:403,count:1}
+  });
   await page.goto('http://127.0.0.1:8080/wp-login.php');
   await page.locator('#user_login').fill('admin');
   await page.locator('#user_pass').fill('test-password');
-  await page.locator('#wp-submit').click();
+  await Promise.all([page.waitForURL('**/wp-admin/**'),page.locator('#wp-submit').click()]);
   let dashboardWaiting = false;
   let listStartedDuringDashboard = false;
   const loadingRoute = async route => {
@@ -55,9 +61,9 @@ let page;
   const repairRoute = async route => {
     if (!decodeURIComponent(route.request().url()).includes('/sblc/v1/repair')) return route.continue();
     repairAttempts++;
-    if (repairAttempts === 1) return route.fulfill({ status: 403, json: { code: 'rest_forbidden', message: 'Sorry, you do not have permission to make REST API requests.' } });
-    if (repairAttempts === 2) return route.fulfill({ status: 401, json: { code: 'rest_not_logged_in', message: 'Not logged in' } });
-    if (repairAttempts === 3) return route.fulfill({ status: 403, json: { code: 'rest_cookie_invalid_nonce', message: 'Expired nonce' } });
+    if (repairAttempts === 1) return route.fulfill({ status: 403, headers: { 'x-ci-expected-error':'permission-denied' }, json: { code: 'rest_forbidden', message: 'Sorry, you do not have permission to make REST API requests.' } });
+    if (repairAttempts === 2) return route.fulfill({ status: 401, headers: { 'x-ci-expected-error':'session-expired' }, json: { code: 'rest_not_logged_in', message: 'Not logged in' } });
+    if (repairAttempts === 3) return route.fulfill({ status: 403, headers: { 'x-ci-expected-error':'nonce-expired' }, json: { code: 'rest_cookie_invalid_nonce', message: 'Expired nonce' } });
     return route.continue();
   };
   await page.route('**/*', repairRoute);
@@ -141,7 +147,21 @@ let page;
   await page.goto('http://127.0.0.1:8080/wp-admin/admin.php?page=sblc-dashboard');
   await page.locator('[data-resource-row]').first().waitFor();
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) throw new Error('Mobile page overflows horizontally');
-  if (errors.length) throw new Error('Browser errors: ' + errors.join('; '));
+  for(const [width,height] of [[1440,1000],[1024,768],[768,1024],[390,844],[320,640]]) {
+    await page.setViewportSize({width,height});
+    await page.goto(origin+'/wp-admin/admin.php?page=sblc-dashboard');
+    await page.locator('[data-resource-row]').first().waitFor();
+    await checkViewport(page,'.sblc-wrap','screenshots','findings-'+width);
+    await page.goto(origin+'/wp-admin/admin.php?page=sblc-settings');
+    await page.locator('#sblc-timeout').waitFor();
+    await checkViewport(page,'.sblc-wrap','screenshots','settings-'+width);
+  }
+  await page.goto(origin+'/?p='+postId);
+  if(await page.locator('.sblc-wrap').count()) throw new Error('Admin UI leaked to public page');
+  const assets = await page.evaluate(() => Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"]'),s=>s.src||s.href));
+  if (assets.some(url=>url.includes('/plugins/linksolva-broken-link-checker/'))) throw new Error('Admin assets leaked to public page');
+  await observer.finish();
+  observer = null;
   await browser.close();
   console.log('Screenshots captured; evidence, keyboard dismissal, mobile layout and browser errors checked.');
 })().catch(async error => {
@@ -152,5 +172,7 @@ let page;
     console.error('Page text:', (await page.locator('body').innerText()).slice(0, 3000));
     await page.screenshot({ path: 'screenshots/failure.png', fullPage: true });
   }
+  if (observer) await observer.finish(true).catch(console.error);
+  if (browser) await browser.close();
   process.exit(1);
 });
