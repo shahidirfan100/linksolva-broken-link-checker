@@ -147,3 +147,8 @@ Do this before adding more scan features.
 ## Definition of a reliable release
 
 A release is ready when installation and upgrade preserve existing data; scans complete or report why they stopped; every finding has clear HTTP or local-resolution evidence; retries and resume do not duplicate locations; repairs are occurrence-specific and undoable; and tests cover the declared PHP/WordPress/database support range. Feature count and vendor speed claims are not release criteria.
+
+## Browser release checks
+
+- Gate the existing Plugin quality workflow on real Chromium DevTools console, uncaught exceptions, failed network loads and unexpected HTTP status errors. Only the three injected permission/session/nonce failure responses in the existing repair regression are exempt by exact marker and endpoint, method and status.
+- Exercise the findings and settings at desktop, tablet and mobile widths, check public-page asset isolation, retain screenshots, DevTools JSON and trace, and test activation/deactivation on the declared minimum and current WordPress/PHP combinations. Keep existing integration, security and performance checks. Navigation timings are recorded for diagnostics, not performance promises.
