@@ -60,6 +60,8 @@ let page;
   await page.unroute('**/*', loadingRoute);
   await page.getByText('example.com/missing-page', { exact: false }).first().waitFor();
   fs.mkdirSync('screenshots', { recursive: true });
+  const timeout = page.locator('[data-resource-row]').filter({ hasText: 'example.com/slow-page' });
+  if (!await timeout.getByText('No response', { exact: true }).count()) throw new Error('Timeout displayed a fabricated HTTP code');
   await checkWidths('Findings');
   await page.screenshot({ path: 'screenshots/screenshot-1.png', fullPage: true });
   const broken = page.locator('[data-resource-row]').filter({ hasText: 'example.com/missing-page' });

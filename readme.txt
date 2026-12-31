@@ -113,6 +113,7 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 == Changelog ==
 
 = Unreleased =
+* Show “No response” instead of HTTP 0 after a timeout. Prevent a PHP 8.4 warning during CSV export.
 * Keep saved scans when WordPress rejects a settings change. Only an explicit Off selection disables history.
 * Clear outdated explanations and manual verification flags when reviewing links in bulk. Report failed writes.
 * Identify each checkbox by URL, show partial selections and preserve selected rows during refresh.
