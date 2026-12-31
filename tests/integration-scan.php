@@ -116,6 +116,31 @@ sblc_assert( 200 === $response->get_status() && 2 === $data['filter_counts']['al
 $wpdb->update( $tables['resources'], array( 'status' => 'healthy' ), array( 'id' => $ids[1] ) );
 $data = rest_do_request( $filtered )->get_data();
 sblc_assert( 2 === $data['filter_counts']['healthy'] && 2 === $data['total'] && 2 === count( $data['items'] ), 'Live status counts and results did not refresh.' );
+$bulk = new WP_REST_Request( 'POST', '/sblc/v1/resources/bulk' );
+$bulk->set_param( 'ids', array( $ids[0], $ids[0] ) );
+Database::update_resource( $ids[0], array( 'manual_verified' => 1 ) );
+foreach ( array( 'ignore' => 'ignored', 'restore' => 'unverified', 'recheck' => 'unverified' ) as $action => $status ) {
+	$bulk->set_param( 'action', $action );
+	sblc_assert( 200 === rest_do_request( $bulk )->get_status(), 'Bulk review failed.' );
+	$row = Database::get_resource( $ids[0] );
+	sblc_assert( $status === $row->status && ! $row->manual_verified && $row->explanation !== ( $previous_text ?? '' ), 'Bulk review left stale evidence.' );
+	$previous_text = $row->explanation;
+}
+$bulk->set_param( 'ids', array( $ids[0], -1 ) );
+$bulk->set_param( 'action', 'ignore' );
+sblc_assert( 400 === rest_do_request( $bulk )->get_status() && 'unverified' === Database::get_resource( $ids[0] )->status, 'Invalid batch changed a finding.' );
+
+$save = new WP_REST_Request( 'POST', '/sblc/v1/settings' );
+$save->set_param( 'scan_history_limit', 'invalid' );
+sblc_assert( 400 === rest_do_request( $save )->get_status(), 'Malformed retention accepted.' );
+$save->set_param( 'scan_history_limit', '0' );
+$keep_old = static function ( $new, $old ) { return $old; };
+add_filter( 'pre_update_option_' . Settings::OPTION, $keep_old, 10, 2 );
+$rejected = rest_do_request( $save );
+remove_filter( 'pre_update_option_' . Settings::OPTION, $keep_old, 10 );
+sblc_assert( 500 === $rejected->get_status() && 5 === Settings::get( 'scan_history_limit' ), 'Rejected settings save reported success.' );
+sblc_assert( $history_states === array_column( rest_do_request( new WP_REST_Request( 'GET', '/sblc/v1/history' ) )->get_data()['items'], 'state', 'id' ), 'Rejected settings save changed history.' );
+
 foreach ( array( 0, 5, 10, 25 ) as $limit ) {
 	$sanitized = Settings::sanitize( array( 'scan_history_limit' => $limit ) );
 	sblc_assert( $limit === $sanitized['scan_history_limit'], 'A supported history retention option was rejected.' );

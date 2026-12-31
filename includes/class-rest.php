@@ -339,46 +339,21 @@ final class Rest {
 		switch ( $action ) {
 			case 'recheck':
 				$result = Http_Checker::check( $resource->url, absint( $resource->retry_count ) );
-				Database::update_resource(
+				$updated = Database::update_resource(
 					$id,
 					array(
 						'ignored'         => 0,
 						'manual_verified' => 0,
 					)
 				);
-				Database::save_result( $id, 0, $result );
+				$updated = $updated && Database::save_result( $id, 0, $result );
 				break;
 			case 'ignore':
-				Database::update_resource(
-					$id,
-					array(
-						'ignored'         => 1,
-						'status'          => 'ignored',
-						'confidence'      => 'unverified',
-						'status_text'     => __( 'Ignored', 'linksolva-broken-link-checker' ),
-						'explanation'     => __( 'This resource is hidden from action-focused filters until it is restored.', 'linksolva-broken-link-checker' ),
-						'manual_verified' => 0,
-					)
-				);
-				break;
 			case 'restore':
-				Database::update_resource(
-					$id,
-					array(
-						'ignored'         => 0,
-						'status'          => 'unverified',
-						'confidence'      => 'unverified',
-						'status_text'     => __( 'Recheck needed', 'linksolva-broken-link-checker' ),
-						'explanation'     => __( 'The resource was restored to the review queue.', 'linksolva-broken-link-checker' ),
-						'checked_scan_id' => 0,
-						'manual_verified' => 0,
-						'next_check_at'   => null,
-						'retry_count'     => 0,
-					)
-				);
+				$updated = Database::update_resource( $id, self::review_fields( $action ) );
 				break;
 			case 'manual_verify':
-				Database::update_resource(
+				$updated = Database::update_resource(
 					$id,
 					array(
 						'ignored'         => 0,
@@ -395,9 +370,54 @@ final class Rest {
 			default:
 				return new \WP_Error( 'sblc_action_invalid', __( 'This resource action is not supported.', 'linksolva-broken-link-checker' ), array( 'status' => 400 ) );
 		}
+		if ( ! $updated ) {
+			return self::update_error();
+		}
 		$detail_request = new \WP_REST_Request( 'GET', '/sblc/v1/resource/' . $id );
 		$detail_request->set_param( 'id', $id );
 		return self::resource( $detail_request );
+	}
+
+	/** Keep status, explanation and verification flags consistent across review actions. */
+	private static function review_fields( $action ) {
+		if ( 'ignore' === $action ) {
+			return array(
+				'ignored'         => 1,
+				'status'          => 'ignored',
+				'confidence'      => 'unverified',
+				'status_text'     => __( 'Ignored', 'linksolva-broken-link-checker' ),
+				'explanation'     => __( 'This resource is hidden from action-focused filters until it is restored.', 'linksolva-broken-link-checker' ),
+				'manual_verified' => 0,
+			);
+		}
+		if ( 'restore' === $action ) {
+			return array(
+				'ignored'         => 0,
+				'status'          => 'unverified',
+				'confidence'      => 'unverified',
+				'status_text'     => __( 'Recheck needed', 'linksolva-broken-link-checker' ),
+				'explanation'     => __( 'The resource was restored to the review queue.', 'linksolva-broken-link-checker' ),
+				'checked_scan_id' => 0,
+				'manual_verified' => 0,
+				'next_check_at'   => null,
+				'retry_count'     => 0,
+			);
+		}
+		return array(
+			'ignored'         => 0,
+			'manual_verified' => 0,
+			'status'          => 'unverified',
+			'confidence'      => 'unverified',
+			'status_text'     => __( 'Queued for recheck', 'linksolva-broken-link-checker' ),
+			'explanation'     => __( 'This resource will be checked by the next scan.', 'linksolva-broken-link-checker' ),
+			'checked_scan_id' => 0,
+			'next_check_at'   => null,
+			'retry_count'     => 0,
+		);
+	}
+
+	private static function update_error() {
+		return new \WP_Error( 'sblc_update_failed', __( 'Could not save all changes. Refresh the findings before trying again.', 'linksolva-broken-link-checker' ), array( 'status' => 500 ) );
 	}
 
 	/**
@@ -407,51 +427,21 @@ final class Rest {
 	 * @return array|\WP_Error
 	 */
 	public static function bulk( $request ) {
-		$ids    = $request->get_param( 'ids' );
-		$ids    = is_array( $ids ) ? array_slice( array_values( array_filter( array_map( 'absint', $ids ) ) ), 0, 100 ) : array();
+		$ids = $request->get_param( 'ids' );
+		$ids = is_array( $ids ) ? array_slice( $ids, 0, 100 ) : array();
+		foreach ( $ids as $id ) {
+			if ( ! ( is_int( $id ) || is_string( $id ) ) || ! filter_var( $id, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) ) {
+				return new \WP_Error( 'sblc_bulk_invalid', __( 'Choose valid resources and an action.', 'linksolva-broken-link-checker' ), array( 'status' => 400 ) );
+			}
+		}
 		$action = sanitize_key( $request->get_param( 'action' ) );
 		if ( empty( $ids ) || ! in_array( $action, array( 'ignore', 'restore', 'recheck' ), true ) ) {
 			return new \WP_Error( 'sblc_bulk_invalid', __( 'Choose valid resources and an action.', 'linksolva-broken-link-checker' ), array( 'status' => 400 ) );
 		}
-		foreach ( $ids as $id ) {
-			if ( 'recheck' === $action ) {
-				Database::update_resource(
-					$id,
-					array(
-						'ignored'         => 0,
-						'manual_verified' => 0,
-						'status'          => 'unverified',
-						'confidence'      => 'unverified',
-						'status_text'     => __( 'Queued for recheck', 'linksolva-broken-link-checker' ),
-						'explanation'     => __( 'This resource will be checked by the next scan.', 'linksolva-broken-link-checker' ),
-						'checked_scan_id' => 0,
-						'next_check_at'   => null,
-						'retry_count'     => 0,
-					)
-				);
-			} elseif ( 'ignore' === $action ) {
-				Database::update_resource(
-					$id,
-					array(
-						'ignored'     => 1,
-						'status'      => 'ignored',
-						'confidence'  => 'unverified',
-						'status_text' => __( 'Ignored', 'linksolva-broken-link-checker' ),
-					)
-				);
-			} else {
-				Database::update_resource(
-					$id,
-					array(
-						'ignored'         => 0,
-						'manual_verified' => 0,
-						'status'          => 'unverified',
-						'confidence'      => 'unverified',
-						'checked_scan_id' => 0,
-						'next_check_at'   => null,
-						'retry_count'     => 0,
-					)
-				);
+		$fields = self::review_fields( $action );
+		foreach ( array_unique( $ids ) as $id ) {
+			if ( ! Database::update_resource( $id, $fields ) ) {
+				return self::update_error();
 			}
 		}
 		return array( 'message' => __( 'The selected resources were updated.', 'linksolva-broken-link-checker' ) );
@@ -501,14 +491,15 @@ final class Rest {
 	 * Save settings.
 	 *
 	 * @param \WP_REST_Request $request Request.
-	 * @return array
+	 * @return array|\WP_Error
 	 */
 	public static function settings_save( $request ) {
 		$data = $request->get_json_params();
 		if ( ! is_array( $data ) ) {
 			$data = $request->get_params();
 		}
-		return array( 'settings' => Settings::save( $data ) );
+		$settings = Settings::save( $data );
+		return is_wp_error( $settings ) ? $settings : array( 'settings' => $settings );
 	}
 
 	/**

@@ -1192,3 +1192,15 @@ msgstr ""
 
 msgid "Your session has expired. Sign in again and retry."
 msgstr ""
+
+#: includes/class-settings.php
+msgid "Choose Off, 5, 10 or 25 scans for saved history."
+msgstr ""
+
+#: includes/class-settings.php
+msgid "Settings could not be saved. Scan history and scheduling were left unchanged."
+msgstr ""
+
+#: includes/class-rest.php
+msgid "Could not save all changes. Refresh the findings before trying again."
+msgstr ""

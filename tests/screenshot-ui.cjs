@@ -33,6 +33,9 @@ let page;
   fs.mkdirSync('screenshots', { recursive: true });
   await page.screenshot({ path: 'screenshots/screenshot-1.png', fullPage: true });
   const broken = page.locator('[data-resource-row]').filter({ hasText: 'example.com/missing-page' });
+  if (await broken.getByRole('checkbox', { name: /example\.com\/missing-page/ }).count() !== 1) {
+    throw new Error('Finding checkbox must be named by its URL');
+  }
   await broken.locator('[data-action="open-resource"]').click();
   await page.locator('[role="dialog"]').waitFor();
   await page.getByText('Request history', { exact: true }).waitFor();
