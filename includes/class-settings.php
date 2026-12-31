@@ -180,7 +180,12 @@ final class Settings {
 		return self::valid_history_limit( $limit ) ? (int) $limit : 5;
 	}
 
-	/** Accept REST integers and form strings without coercing other values to Off. */
+	/**
+	 * Accept REST integers and form strings without coercing other values to Off.
+	 *
+	 * @param mixed $limit Requested retention.
+	 * @return bool
+	 */
 	private static function valid_history_limit( $limit ) {
 		return in_array( $limit, array( 0, 5, 10, 25, '0', '5', '10', '25' ), true );
 	}

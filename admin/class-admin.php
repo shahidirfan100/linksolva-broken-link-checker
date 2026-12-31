@@ -297,7 +297,7 @@ final class Admin {
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename=linksolva-broken-link-checker-findings.csv' );
 		$output = fopen( 'php://output', 'w' );
-		fputcsv( $output, array( 'URL', 'Status', 'Confidence', 'HTTP', 'Type', 'Occurrences', 'Final URL', 'Last Checked', 'Explanation' ) );
+		fputcsv( $output, array( 'URL', 'Status', 'Confidence', 'HTTP', 'Type', 'Occurrences', 'Final URL', 'Last Checked', 'Explanation' ), ',', '"', '\\' );
 		$pages = max( 1, (int) ceil( $list['total'] / 100 ) );
 		for ( $page = 1; $page <= $pages; $page++ ) {
 			if ( 1 !== $page ) {
@@ -313,7 +313,7 @@ final class Admin {
 				);
 			}
 			foreach ( $list['items'] as $item ) {
-				fputcsv( $output, array( $item->url, $item->status, $item->confidence, $item->http_code, $item->resource_type, $item->occurrence_count, $item->final_url, $item->last_checked, $item->explanation ) );
+				fputcsv( $output, array( $item->url, $item->status, $item->confidence, $item->http_code, $item->resource_type, $item->occurrence_count, $item->final_url, $item->last_checked, $item->explanation ), ',', '"', '\\' );
 			}
 		}
 		exit;

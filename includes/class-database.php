@@ -745,8 +745,8 @@ final class Database {
 			$where[]  = 'r.url LIKE %s';
 			$params[] = '%' . $wpdb->esc_like( sanitize_text_field( $args['search'] ) ) . '%';
 		}
-		$where_sql    = implode( ' AND ', $where );
-		$list_sql     = "SELECT r.* FROM %i r WHERE {$where_sql} ORDER BY FIELD(r.status, 'broken','redirect','blocked','rate_limited','temporary_error','ssl_error','dns_error','timeout','unverified','pending','healthy','ignored'), r.last_checked DESC, r.id DESC LIMIT %d OFFSET %d";
+		$where_sql   = implode( ' AND ', $where );
+		$list_sql    = "SELECT r.* FROM %i r WHERE {$where_sql} ORDER BY FIELD(r.status, 'broken','redirect','blocked','rate_limited','temporary_error','ssl_error','dns_error','timeout','unverified','pending','healthy','ignored'), r.last_checked DESC, r.id DESC LIMIT %d OFFSET %d";
 		$list_params = $params;
 		array_unshift( $list_params, $tables['resources'] );
 		$list_params[] = $per_page;
@@ -847,7 +847,14 @@ final class Database {
 		return self::status_counts( $args, 'all', $total );
 	}
 
-	/** Derive pagination from the same grouped rows, including statuses with no filter button. */
+	/**
+	 * Derive pagination from the same grouped rows, including statuses with no filter button.
+	 *
+	 * @param array  $args     Scope, type and search filters.
+	 * @param string $selected Selected status.
+	 * @param int    $total    Matching row count, populated by reference.
+	 * @return array
+	 */
 	private static function status_counts( $args, $selected, &$total ) {
 		global $wpdb;
 		$table  = self::tables()['resources'];
@@ -871,7 +878,7 @@ final class Database {
 		if ( ! is_array( $rows ) ) {
 			throw new \RuntimeException( 'Could not read finding counts from the database.' );
 		}
-		$out  = array(
+		$out   = array(
 			'all'          => 0,
 			'broken'       => 0,
 			'redirect'     => 0,

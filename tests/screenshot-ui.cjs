@@ -66,6 +66,11 @@ let page;
   if (await broken.getByRole('checkbox', { name: /example\.com\/missing-page/ }).count() !== 1) {
     throw new Error('Finding checkbox must be named by its URL');
   }
+  const csv = await page.evaluate(async () => {
+    const response = await fetch(window.LINKSOLVA_BLC_DATA.exportUrl);
+    return response.ok ? response.text() : '';
+  });
+  if (!csv.startsWith('URL,Status,Confidence') || !csv.includes('example.com/missing-page')) throw new Error('CSV export failed');
   await broken.getByRole('checkbox').check();
   if (!await page.locator('[data-select-all]').evaluate(el => el.indeterminate)) throw new Error('Partial selection not exposed');
   for (const status of ['broken', 'all']) {

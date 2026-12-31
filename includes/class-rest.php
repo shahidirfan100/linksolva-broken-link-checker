@@ -338,7 +338,7 @@ final class Rest {
 		}
 		switch ( $action ) {
 			case 'recheck':
-				$result = Http_Checker::check( $resource->url, absint( $resource->retry_count ) );
+				$result  = Http_Checker::check( $resource->url, absint( $resource->retry_count ) );
 				$updated = Database::update_resource(
 					$id,
 					array(
@@ -378,7 +378,12 @@ final class Rest {
 		return self::resource( $detail_request );
 	}
 
-	/** Keep status, explanation and verification flags consistent across review actions. */
+	/**
+	 * Keep status, explanation and verification flags consistent across review actions.
+	 *
+	 * @param string $action Validated review action.
+	 * @return array
+	 */
 	private static function review_fields( $action ) {
 		if ( 'ignore' === $action ) {
 			return array(
@@ -416,6 +421,7 @@ final class Rest {
 		);
 	}
 
+	/** Return a storage error without exposing database details. */
 	private static function update_error() {
 		return new \WP_Error( 'sblc_update_failed', __( 'Could not save all changes. Refresh the findings before trying again.', 'linksolva-broken-link-checker' ), array( 'status' => 500 ) );
 	}

@@ -186,6 +186,7 @@
 				if (currentRow) {
 					if (currentRow.innerHTML !== nextRow.innerHTML) {
 						Array.from(nextRow.children).forEach(function (cell, column) {
+							if (cell.querySelector('[data-resource-check]')) { return; }
 							var currentCell = currentRow.children[column];
 							if (currentCell.innerHTML !== cell.innerHTML) { currentCell.replaceWith(cell); }
 						});
