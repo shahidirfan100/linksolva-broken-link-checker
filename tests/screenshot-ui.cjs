@@ -11,6 +11,35 @@ let page;
   await page.locator('#user_login').fill('admin');
   await page.locator('#user_pass').fill('test-password');
   await page.locator('#wp-submit').click();
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Network.enable');
+  await devtools.send('Performance.enable');
+  let requests = 0;
+  let simulatedErrors = 0;
+  devtools.on('Network.responseReceived', ({ response }) => {
+    const url = decodeURIComponent(response.url);
+    if (!url.includes('/sblc/v1/') && !url.includes('/plugins/linksolva-broken-link-checker/')) return;
+    requests++;
+    if (response.status < 400) return;
+    if (url.includes('/sblc/v1/repair') && [403, 401, 403][simulatedErrors] === response.status) {
+      simulatedErrors++;
+      return;
+    }
+    errors.push('Unexpected LinkSolva HTTP ' + response.status);
+  });
+  page.on('console', message => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource:')) errors.push(message.text());
+  });
+  page.on('requestfailed', request => {
+    if (decodeURIComponent(request.url()).includes('/sblc/v1/') && request.failure().errorText !== 'net::ERR_ABORTED') errors.push(request.failure().errorText);
+  });
+  async function checkWidths(screen) {
+    for (const width of [320, 390, 782, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const { cssContentSize, cssLayoutViewport } = await devtools.send('Page.getLayoutMetrics');
+      if (cssContentSize.width > cssLayoutViewport.clientWidth + 1) throw new Error(screen + ' overflows at ' + width);
+    }
+  }
   let dashboardWaiting = false;
   let listStartedDuringDashboard = false;
   const loadingRoute = async route => {
@@ -31,8 +60,27 @@ let page;
   await page.unroute('**/*', loadingRoute);
   await page.getByText('example.com/missing-page', { exact: false }).first().waitFor();
   fs.mkdirSync('screenshots', { recursive: true });
+  const timeout = page.locator('[data-resource-row]').filter({ hasText: 'example.com/slow-page' });
+  if (!await timeout.getByText('No response', { exact: true }).count()) throw new Error('Timeout displayed a fabricated HTTP code');
+  await checkWidths('Findings');
   await page.screenshot({ path: 'screenshots/screenshot-1.png', fullPage: true });
   const broken = page.locator('[data-resource-row]').filter({ hasText: 'example.com/missing-page' });
+  if (await broken.getByRole('checkbox', { name: /example\.com\/missing-page/ }).count() !== 1) {
+    throw new Error('Finding checkbox must be named by its URL');
+  }
+  const csv = await page.evaluate(async () => {
+    const response = await fetch(window.LINKSOLVA_BLC_DATA.exportUrl);
+    return response.ok ? response.text() : '';
+  });
+  if (!csv.startsWith('URL,Status,Confidence') || !csv.includes('example.com/missing-page')) throw new Error('CSV export failed');
+  await broken.getByRole('checkbox').check();
+  if (!await page.locator('[data-select-all]').evaluate(el => el.indeterminate)) throw new Error('Partial selection not exposed');
+  for (const status of ['broken', 'all']) {
+    await page.locator('[data-status="' + status + '"]').click();
+    await page.locator('[data-status="' + status + '"][aria-pressed="true"]').waitFor();
+    if (!await broken.getByRole('checkbox').isChecked()) throw new Error('Refresh lost selected finding');
+  }
+  await broken.getByRole('checkbox').uncheck();
   await broken.locator('[data-action="open-resource"]').click();
   await page.locator('[role="dialog"]').waitFor();
   await page.getByText('Request history', { exact: true }).waitFor();
@@ -81,6 +129,7 @@ let page;
   });
   await page.goto('http://127.0.0.1:8080/wp-admin/admin.php?page=sblc-settings');
   await page.locator('#sblc-timeout').waitFor();
+  await checkWidths('Settings');
   await page.screenshot({ path: 'screenshots/screenshot-4.png', fullPage: true });
   await page.locator('#sblc-timeout').fill('9');
   await page.locator('[data-action="save-settings"]').click();
@@ -141,6 +190,10 @@ let page;
   await page.goto('http://127.0.0.1:8080/wp-admin/admin.php?page=sblc-dashboard');
   await page.locator('[data-resource-row]').first().waitFor();
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) throw new Error('Mobile page overflows horizontally');
+  const { metrics } = await devtools.send('Performance.getMetrics');
+  console.log('DevTools: plugin responses=' + requests + ', simulated errors=' + simulatedErrors,
+    metrics.filter(item => ['LayoutCount', 'ScriptDuration', 'TaskDuration'].includes(item.name)));
+  if (!requests) throw new Error('DevTools did not observe LinkSolva requests');
   if (errors.length) throw new Error('Browser errors: ' + errors.join('; '));
   await browser.close();
   console.log('Screenshots captured; evidence, keyboard dismissal, mobile layout and browser errors checked.');

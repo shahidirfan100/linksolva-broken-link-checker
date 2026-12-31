@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: LinkSolva - Broken Link Checker 1.2.6\n"
+"Project-Id-Version: LinkSolva - Broken Link Checker 1.2.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/linksolva-broken-link-checker\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -593,10 +593,6 @@ msgstr ""
 
 #: admin/class-admin.php:183
 msgid "Stop the current scan after its active bounded request?"
-msgstr ""
-
-#: admin/class-admin.php:205
-msgid "LOCAL SITE TOOL"
 msgstr ""
 
 #: admin/class-admin.php:209
@@ -1191,4 +1187,16 @@ msgid "The request timed out. Try again."
 msgstr ""
 
 msgid "Your session has expired. Sign in again and retry."
+msgstr ""
+
+#: includes/class-settings.php
+msgid "Choose Off, 5, 10 or 25 scans for saved history."
+msgstr ""
+
+#: includes/class-settings.php
+msgid "Settings could not be saved. Scan history and scheduling were left unchanged."
+msgstr ""
+
+#: includes/class-rest.php
+msgid "Could not save all changes. Refresh the findings before trying again."
 msgstr ""

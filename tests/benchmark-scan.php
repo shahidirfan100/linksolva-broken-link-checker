@@ -43,6 +43,7 @@ if ( 2000 !== $history_count ) { throw new RuntimeException( 'Benchmark history 
 $list_start = microtime( true );
 $list_queries = $wpdb->num_queries;
 $list = Database::list_resources( array( 'page' => 1, 'per_page' => 20, 'status' => 'all', 'scope' => 'all', 'type' => 'all', 'search' => '' ) );
+if ( $wpdb->num_queries - $list_queries > 3 ) { throw new RuntimeException( 'Findings page ran redundant queries.' ); }
 if ( 2000 !== $list['total'] || 20 !== count( $list['items'] ) ) { throw new RuntimeException( 'Findings page did not return the expected results.' ); }
 foreach ( $list['items'] as $item ) {
 	if ( 1 !== (int) $item->occurrence_count ) { throw new RuntimeException( 'Findings page source counts are incorrect.' ); }

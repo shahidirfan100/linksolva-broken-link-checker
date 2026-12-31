@@ -1,5 +1,15 @@
 # LinkSolva reliability and scale roadmap
 
+## Review and retention, 31 December 2026
+
+[WPMU DEV](https://wordpress.org/plugins/broken-link-checker/) offers local and cloud scanning. [AIOSEO](https://wordpress.org/plugins/broken-link-checker-seo/) runs checks in the cloud with an account and monthly credits. [Link Whisper](https://wordpress.org/plugins/link-whisper/) includes broken link repair in its premium internal linking tools. LinkSolva runs on the WordPress host. Prioritize reliable saved evidence and predictable server work before adding new scan sources.
+
+- In review. Reject invalid retention settings and keep history when a save fails. Compare individual and bulk review states. Name each finding checkbox with the destination URL.
+- Next. Interrupt a scan during history save, resume it through cron and compare saved occurrences with the uninterrupted run. Test an unchanged settings save and an explicit switch to Off on a disposable copy.
+- Measured. The 2,000-URL fixture loads 20 findings with [three queries](https://github.com/shahidirfan100/linksolva-broken-link-checker/actions/runs/52931517722/job/163875284260) instead of [four](https://github.com/shahidirfan100/linksolva-broken-link-checker/actions/runs/52931164572/job/163874074942). Pagination now uses the same grouped counts as the filters. This measures database work on the findings screen only.
+- Browser coverage. [Chromium on WordPress 7.2](https://github.com/shahidirfan100/linksolva-broken-link-checker/actions/runs/52931889370/job/163876506659) checked CSV export, selection across filter changes, 401/403 handling, HEAD fallback and page widths from 320 to 1440 pixels.
+- Performance. Count writes for repeated IDs in a batch. Keep the five matched sparse runs below as a separate benchmark. A single CI timing cannot establish a speed improvement.
+
 ## WordPress.org priorities for 12 December 2026
 
 GitHub readme stable tag **1.2.6**. [Directory snapshot](https://wordpress.org/plugins/linksolva-broken-link-checker/) **1.2.6**, fewer than 10 active installations.

@@ -81,12 +81,19 @@ final class Settings {
 	 * Save sanitized settings.
 	 *
 	 * @param array $input Settings input.
-	 * @return array
+	 * @return array|\WP_Error
 	 */
 	public static function save( $input ) {
+		if ( is_array( $input ) && array_key_exists( 'scan_history_limit', $input ) && ! self::valid_history_limit( $input['scan_history_limit'] ) ) {
+			return new \WP_Error( 'sblc_invalid_retention', __( 'Choose Off, 5, 10 or 25 scans for saved history.', 'linksolva-broken-link-checker' ), array( 'status' => 400 ) );
+		}
 		$previous  = self::all();
 		$sanitized = self::sanitize( $input );
 		update_option( self::OPTION, $sanitized, false );
+		// WordPress also returns false for unchanged options. Only prune against confirmed settings.
+		if ( get_option( self::OPTION ) !== $sanitized ) {
+			return new \WP_Error( 'sblc_settings_failed', __( 'Settings could not be saved. Scan history and scheduling were left unchanged.', 'linksolva-broken-link-checker' ), array( 'status' => 500 ) );
+		}
 		if ( $sanitized['scan_history_limit'] > 0 ) {
 			Database::save_latest_scan_history();
 		}
@@ -110,7 +117,7 @@ final class Settings {
 		$defaults = self::defaults();
 		$output   = self::all();
 
-		$integer_keys = array( 'batch_size', 'parallel_requests', 'execution_seconds', 'timeout', 'max_redirects', 'max_retries', 'max_body_bytes', 'scan_history_limit' );
+		$integer_keys = array( 'batch_size', 'parallel_requests', 'execution_seconds', 'timeout', 'max_redirects', 'max_retries', 'max_body_bytes' );
 		foreach ( $integer_keys as $key ) {
 			if ( array_key_exists( $key, $input ) ) {
 				$output[ $key ] = absint( $input[ $key ] );
@@ -124,7 +131,7 @@ final class Settings {
 		$output['max_redirects']      = min( 15, max( 0, (int) $output['max_redirects'] ) );
 		$output['max_retries']        = min( 4, max( 0, (int) $output['max_retries'] ) );
 		$output['max_body_bytes']     = min( 65536, max( 1024, (int) $output['max_body_bytes'] ) );
-		$output['scan_history_limit'] = self::history_limit( $output['scan_history_limit'] );
+		$output['scan_history_limit'] = self::history_limit( $input['scan_history_limit'] ?? $output['scan_history_limit'] );
 
 		$boolean_keys = array( 'include_comments', 'include_menus', 'include_custom_fields', 'include_featured_images', 'check_internal_links', 'check_external_links', 'email_notifications', 'delete_data_on_uninstall' );
 		foreach ( $boolean_keys as $key ) {
@@ -170,8 +177,17 @@ final class Settings {
 	 * @return int
 	 */
 	private static function history_limit( $limit ) {
-		$limit = is_numeric( $limit ) ? absint( $limit ) : 5;
-		return in_array( $limit, array( 0, 5, 10, 25 ), true ) ? $limit : 5;
+		return self::valid_history_limit( $limit ) ? (int) $limit : 5;
+	}
+
+	/**
+	 * Accept REST integers and form strings without coercing other values to Off.
+	 *
+	 * @param mixed $limit Requested retention.
+	 * @return bool
+	 */
+	private static function valid_history_limit( $limit ) {
+		return in_array( $limit, array( 0, 5, 10, 25, '0', '5', '10', '25' ), true );
 	}
 
 	/**

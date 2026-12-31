@@ -6,7 +6,7 @@ The plugin does not require a cloud account, developer service, telemetry, adver
 
 ## Current version
 
-1.2.6
+1.2.7
 
 ## Scope
 

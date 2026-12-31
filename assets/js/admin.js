@@ -180,17 +180,23 @@
 			Array.prototype.forEach.call(currentBody.querySelectorAll('[data-resource-row]'), function (row) {
 				currentRows[row.getAttribute('data-resource-row')] = row;
 			});
-			Array.prototype.forEach.call(nextBody.children, function (nextRow) {
+			Array.prototype.forEach.call(nextBody.children, function (nextRow, index) {
 				var key = nextRow.getAttribute('data-resource-row');
 				var currentRow = key ? currentRows[key] : null;
 				if (currentRow) {
 					if (currentRow.innerHTML !== nextRow.innerHTML) {
-						currentRow.innerHTML = nextRow.innerHTML;
+						Array.from(nextRow.children).forEach(function (cell, column) {
+							if (cell.querySelector('[data-resource-check]')) { return; }
+							var currentCell = currentRow.children[column];
+							if (currentCell.innerHTML !== cell.innerHTML) { currentCell.replaceWith(cell); }
+						});
 					}
-					currentBody.appendChild(currentRow);
+					if (currentBody.children[index] !== currentRow) {
+						currentBody.insertBefore(currentRow, currentBody.children[index] || null);
+					}
 					delete currentRows[key];
 				} else {
-					currentBody.appendChild(nextRow.cloneNode(true));
+					currentBody.insertBefore(nextRow.cloneNode(true), currentBody.children[index] || null);
 				}
 			});
 			Object.keys(currentRows).forEach(function (key) { currentRows[key].remove(); });
@@ -198,6 +204,7 @@
 				currentBody.innerHTML = nextBody.innerHTML;
 			}
 		}
+		syncSelection();
 		patchInner('.sblc-pagination');
 
 		var currentStatus = screen.querySelector('.sblc-scan-status');
@@ -225,6 +232,7 @@
 			var nextFilter = staging.querySelector('[data-action="filter-status"][data-status="' + status + '"]');
 			if (!nextFilter) { return; }
 			filter.className = nextFilter.className;
+			filter.setAttribute('aria-pressed', nextFilter.getAttribute('aria-pressed'));
 			var count = filter.querySelector('.sblc-filter-count');
 			var nextCount = nextFilter.querySelector('.sblc-filter-count');
 			if (count && nextCount && count.textContent !== nextCount.textContent) {
@@ -316,7 +324,7 @@
 			['all', t('All'), filterCounts.all], ['broken', t('Broken'), filterCounts.broken], ['redirect', t('Redirects'), filterCounts.redirect], ['needs_review', t('Needs review'), filterCounts.needs_review], ['blocked', t('Blocked'), filterCounts.blocked], ['healthy', t('Healthy'), filterCounts.healthy], ['ignored', t('Ignored'), filterCounts.ignored]
 		];
 		var filters = statuses.map(function (item) {
-			return '<button type="button" class="sblc-filter ' + (state.status === item[0] ? 'is-active' : '') + '" data-action="filter-status" data-status="' + item[0] + '">' + escapeHtml(item[1]) + '<span class="sblc-filter-count">' + escapeHtml(item[2] || 0) + '</span></button>';
+			return '<button type="button" class="sblc-filter ' + (state.status === item[0] ? 'is-active' : '') + '" data-action="filter-status" aria-pressed="' + (state.status === item[0]) + '" data-status="' + item[0] + '">' + escapeHtml(item[1]) + '<span class="sblc-filter-count">' + escapeHtml(item[2] || 0) + '</span></button>';
 		}).join('');
 		var rows = list.items || [];
 		var table = rows.length ? rows.map(renderRow).join('') : '<tr><td colspan="7"><div class="sblc-empty">' + escapeHtml(t('No findings match these filters.')) + '</div></td></tr>';
@@ -344,7 +352,7 @@
 	function renderRow(item) {
 		var status = item.status || 'unverified';
 		var sourceText = item.occurrence_count + ' ' + t(Number(item.occurrence_count) === 1 ? 'source' : 'sources');
-		return translateMarkup('<tr data-resource-row="' + escapeHtml(item.id) + '"><td class="sblc-check-col"><input type="checkbox" value="' + escapeHtml(item.id) + '" data-resource-check /></td><td><span class="sblc-status sblc-status-' + escapeHtml(status) + '">' + escapeHtml(displayStatus(status)) + '</span><span class="sblc-subline">' + escapeHtml(item.confidence || 'unverified') + '</span></td><td><a class="sblc-url" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(item.url) + '">' + escapeHtml(item.url) + '</a><span class="sblc-subline">' + escapeHtml(item.explanation || '') + '</span></td><td>' + escapeHtml(item.http_code || t('No response')) + '</td><td>' + escapeHtml(item.resource_type || 'link') + '<span class="sblc-subline">' + escapeHtml(displayStatus(item.link_scope || 'external')) + '</span></td><td>' + escapeHtml(sourceText) + '</td><td><div class="sblc-actions">' + '<button type="button" class="sblc-icon-button" data-action="open-resource" data-resource-id="' + escapeHtml(item.id) + '">Evidence</button>' + (status === 'ignored' ? '<button type="button" class="sblc-icon-button" data-action="resource-action" data-resource-id="' + escapeHtml(item.id) + '" data-resource-action="restore">Restore</button>' : '<button type="button" class="sblc-icon-button" data-action="resource-action" data-resource-id="' + escapeHtml(item.id) + '" data-resource-action="ignore">Ignore</button>') + '</div></td></tr>');
+		return translateMarkup('<tr data-resource-row="' + escapeHtml(item.id) + '"><td class="sblc-check-col"><input type="checkbox" value="' + escapeHtml(item.id) + '" aria-labelledby="sblc-url-' + escapeHtml(item.id) + '" data-resource-check /></td><td><span class="sblc-status sblc-status-' + escapeHtml(status) + '">' + escapeHtml(displayStatus(status)) + '</span><span class="sblc-subline">' + escapeHtml(item.confidence || 'unverified') + '</span></td><td><a id="sblc-url-' + escapeHtml(item.id) + '" class="sblc-url" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(item.url) + '">' + escapeHtml(item.url) + '</a><span class="sblc-subline">' + escapeHtml(item.explanation || '') + '</span></td><td>' + escapeHtml(Number(item.http_code) || t('No response')) + '</td><td>' + escapeHtml(item.resource_type || 'link') + '<span class="sblc-subline">' + escapeHtml(displayStatus(item.link_scope || 'external')) + '</span></td><td>' + escapeHtml(sourceText) + '</td><td><div class="sblc-actions">' + '<button type="button" class="sblc-icon-button" data-action="open-resource" data-resource-id="' + escapeHtml(item.id) + '">Evidence</button>' + (status === 'ignored' ? '<button type="button" class="sblc-icon-button" data-action="resource-action" data-resource-id="' + escapeHtml(item.id) + '" data-resource-action="restore">Restore</button>' : '<button type="button" class="sblc-icon-button" data-action="resource-action" data-resource-id="' + escapeHtml(item.id) + '" data-resource-action="ignore">Ignore</button>') + '</div></td></tr>');
 	}
 
 	function renderSettings(data) {
@@ -373,7 +381,7 @@
 	function renderHistoryResults(data, scanId) {
 		var items = data.items || [];
 		var rows = items.map(function (item) {
-			return '<tr><td><span class="sblc-status sblc-status-' + escapeHtml(item.status || 'unverified') + '">' + escapeHtml(displayStatus(item.status)) + '</span><span class="sblc-subline">' + escapeHtml(item.confidence || '') + '</span></td><td><a class="sblc-url" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.url) + '</a><span class="sblc-subline">' + escapeHtml(item.explanation || '') + '</span></td><td>' + escapeHtml(item.http_code || t('No response')) + '</td><td>' + escapeHtml(item.resource_type || 'link') + '</td><td>' + escapeHtml(item.occurrence_count || 0) + '</td><td><button type="button" class="sblc-icon-button" data-action="open-history-evidence" data-scan-id="' + escapeHtml(scanId) + '" data-resource-id="' + escapeHtml(item.resource_id) + '">' + escapeHtml(t('View evidence')) + '</button></td></tr>';
+			return '<tr><td><span class="sblc-status sblc-status-' + escapeHtml(item.status || 'unverified') + '">' + escapeHtml(displayStatus(item.status)) + '</span><span class="sblc-subline">' + escapeHtml(item.confidence || '') + '</span></td><td><a class="sblc-url" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.url) + '</a><span class="sblc-subline">' + escapeHtml(item.explanation || '') + '</span></td><td>' + escapeHtml(Number(item.http_code) || t('No response')) + '</td><td>' + escapeHtml(item.resource_type || 'link') + '</td><td>' + escapeHtml(item.occurrence_count || 0) + '</td><td><button type="button" class="sblc-icon-button" data-action="open-history-evidence" data-scan-id="' + escapeHtml(scanId) + '" data-resource-id="' + escapeHtml(item.resource_id) + '">' + escapeHtml(t('View evidence')) + '</button></td></tr>';
 		}).join('');
 		var totalPages = Math.max(1, Math.ceil((data.total || 0) / state.perPage));
 		var markup = '<section class="sblc-toolbar"><div><h2>' + escapeHtml(t('Run')) + ' #' + escapeHtml(scanId) + '</h2><p>Saved URL results from this run.</p></div><div class="sblc-toolbar-actions"><button type="button" class="sblc-button sblc-button-secondary" data-action="history-back">' + escapeHtml(t('Back to scan history')) + '</button></div></section><section class="sblc-panel"><div class="sblc-table-wrap"><table class="sblc-table"><thead><tr><th>Status</th><th>URL</th><th>HTTP</th><th>Type</th><th>Sources</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="6">' + escapeHtml(t('No URL results were saved for this run.')) + '</td></tr>') + '</tbody></table></div><div class="sblc-pagination"><p>' + escapeHtml(t('Showing')) + ' ' + escapeHtml(items.length ? ((state.historyPage - 1) * state.perPage + 1) : 0) + '–' + escapeHtml(Math.min(state.historyPage * state.perPage, data.total || 0)) + ' ' + escapeHtml(t('of')) + ' ' + escapeHtml(data.total || 0) + '</p><div class="sblc-actions"><button type="button" class="sblc-button sblc-button-secondary" data-action="history-page-prev"' + (state.historyPage <= 1 ? ' disabled' : '') + '>' + escapeHtml(t('Previous')) + '</button><button type="button" class="sblc-button sblc-button-secondary" data-action="history-page-next"' + (state.historyPage >= totalPages ? ' disabled' : '') + '>' + escapeHtml(t('Next')) + '</button></div></div></section>';
@@ -398,7 +406,7 @@
 		var drawer = document.createElement('div');
 		drawer.className = 'sblc-drawer-backdrop';
 		drawer.setAttribute('role', 'presentation');
-		drawer.innerHTML = translateMarkup('<aside class="sblc-drawer" role="dialog" aria-modal="true" aria-labelledby="sblc-history-drawer-title"><div class="sblc-drawer-header"><h2 id="sblc-history-drawer-title">' + escapeHtml(data.url) + '</h2><button type="button" class="sblc-close" data-action="close-drawer" aria-label="Close evidence">×</button></div><div class="sblc-drawer-body"><dl class="sblc-detail-grid"><dt>Classification</dt><dd><span class="sblc-status sblc-status-' + escapeHtml(data.status) + '">' + escapeHtml(displayStatus(data.status)) + '</span></dd><dt>Confidence</dt><dd>' + escapeHtml(data.confidence || '') + '</dd><dt>HTTP result</dt><dd>' + escapeHtml(data.http_code || t('No response')) + ' ' + escapeHtml(data.status_text || '') + '</dd><dt>Final URL</dt><dd>' + escapeHtml(data.final_url || data.url) + '</dd><dt>Response time</dt><dd>' + escapeHtml(data.response_time || 0) + 's</dd><dt>Last checked</dt><dd>' + escapeHtml(data.last_checked || t('Not checked')) + '</dd><dt>Explanation</dt><dd>' + escapeHtml(data.explanation || '') + '</dd></dl><section class="sblc-evidence-section"><h3>Request history</h3><ul class="sblc-history">' + (history || '<li>No request history.</li>') + '</ul></section>' + (redirects ? '<section class="sblc-evidence-section"><h3>Redirect chain</h3><ul class="sblc-history">' + redirects + '</ul></section>' : '') + '<section class="sblc-evidence-section"><h3>' + escapeHtml(t('Source locations')) + ' (' + escapeHtml((data.occurrences || []).length) + ')</h3>' + (occurrences || '<p>' + escapeHtml(t('No source locations were saved for this URL.')) + '</p>') + '</section></div></aside>');
+		drawer.innerHTML = translateMarkup('<aside class="sblc-drawer" role="dialog" aria-modal="true" aria-labelledby="sblc-history-drawer-title"><div class="sblc-drawer-header"><h2 id="sblc-history-drawer-title">' + escapeHtml(data.url) + '</h2><button type="button" class="sblc-close" data-action="close-drawer" aria-label="Close evidence">×</button></div><div class="sblc-drawer-body"><dl class="sblc-detail-grid"><dt>Classification</dt><dd><span class="sblc-status sblc-status-' + escapeHtml(data.status) + '">' + escapeHtml(displayStatus(data.status)) + '</span></dd><dt>Confidence</dt><dd>' + escapeHtml(data.confidence || '') + '</dd><dt>HTTP result</dt><dd>' + escapeHtml(Number(data.http_code) || t('No response')) + ' ' + escapeHtml(data.status_text || '') + '</dd><dt>Final URL</dt><dd>' + escapeHtml(data.final_url || data.url) + '</dd><dt>Response time</dt><dd>' + escapeHtml(data.response_time || 0) + 's</dd><dt>Last checked</dt><dd>' + escapeHtml(data.last_checked || t('Not checked')) + '</dd><dt>Explanation</dt><dd>' + escapeHtml(data.explanation || '') + '</dd></dl><section class="sblc-evidence-section"><h3>Request history</h3><ul class="sblc-history">' + (history || '<li>No request history.</li>') + '</ul></section>' + (redirects ? '<section class="sblc-evidence-section"><h3>Redirect chain</h3><ul class="sblc-history">' + redirects + '</ul></section>' : '') + '<section class="sblc-evidence-section"><h3>' + escapeHtml(t('Source locations')) + ' (' + escapeHtml((data.occurrences || []).length) + ')</h3>' + (occurrences || '<p>' + escapeHtml(t('No source locations were saved for this URL.')) + '</p>') + '</section></div></aside>');
 		state.drawerOpener = document.activeElement;
 		root.appendChild(drawer);
 		setDrawerBackgroundHidden(true);
@@ -451,7 +459,7 @@
 		var drawer = document.createElement('div');
 		drawer.className = 'sblc-drawer-backdrop';
 		drawer.setAttribute('role', 'presentation');
-		drawer.innerHTML = translateMarkup('<aside class="sblc-drawer" role="dialog" aria-modal="true" aria-labelledby="sblc-drawer-title"><div class="sblc-drawer-header"><h2 id="sblc-drawer-title">' + escapeHtml(resource.url) + '</h2><button type="button" class="sblc-close" data-action="close-drawer" aria-label="Close evidence">×</button></div><div class="sblc-drawer-body"><div class="sblc-actions">' + button(t('Recheck'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="recheck"') + (resource.status === 'ignored' ? button(t('Restore'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="restore"') : button(t('Ignore'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="ignore"')) + button(t('Mark manually verified'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="manual_verify"') + '</div><dl class="sblc-detail-grid"><dt>Classification</dt><dd><span class="sblc-status sblc-status-' + escapeHtml(resource.status) + '">' + escapeHtml(displayStatus(resource.status)) + '</span></dd><dt>Confidence</dt><dd>' + escapeHtml(resource.confidence) + '</dd><dt>HTTP result</dt><dd>' + escapeHtml(resource.http_code || t('No response')) + ' ' + escapeHtml(resource.status_text || '') + '</dd><dt>Final URL</dt><dd>' + escapeHtml(resource.final_url || resource.url) + '</dd><dt>Response time</dt><dd>' + escapeHtml(resource.response_time || 0) + 's</dd><dt>Last checked</dt><dd>' + escapeHtml(resource.last_checked || t('Not checked')) + '</dd><dt>Explanation</dt><dd>' + escapeHtml(resource.explanation || '') + '</dd></dl><section class="sblc-evidence-section"><h3>Request history</h3><ul class="sblc-history">' + (history || '<li>No request history.</li>') + '</ul></section>' + (redirects ? '<section class="sblc-evidence-section"><h3>Redirect chain</h3><ul class="sblc-history">' + redirects + '</ul></section>' : '') + '<section class="sblc-evidence-section"><h3>' + escapeHtml(t('Source locations')) + ' (' + escapeHtml((resource.occurrences || []).length) + ')</h3>' + (occurrences || '<p>No source locations remain in the current scan.</p>') + '</section>' + (repairs ? '<section class="sblc-evidence-section"><h3>Repair history</h3><ul class="sblc-history">' + repairs + '</ul></section>' : '') + '</div></aside>');
+		drawer.innerHTML = translateMarkup('<aside class="sblc-drawer" role="dialog" aria-modal="true" aria-labelledby="sblc-drawer-title"><div class="sblc-drawer-header"><h2 id="sblc-drawer-title">' + escapeHtml(resource.url) + '</h2><button type="button" class="sblc-close" data-action="close-drawer" aria-label="Close evidence">×</button></div><div class="sblc-drawer-body"><div class="sblc-actions">' + button(t('Recheck'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="recheck"') + (resource.status === 'ignored' ? button(t('Restore'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="restore"') : button(t('Ignore'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="ignore"')) + button(t('Mark manually verified'), 'drawer-resource-action', 'sblc-button-secondary', ' data-resource-id="' + escapeHtml(resource.id) + '" data-resource-action="manual_verify"') + '</div><dl class="sblc-detail-grid"><dt>Classification</dt><dd><span class="sblc-status sblc-status-' + escapeHtml(resource.status) + '">' + escapeHtml(displayStatus(resource.status)) + '</span></dd><dt>Confidence</dt><dd>' + escapeHtml(resource.confidence) + '</dd><dt>HTTP result</dt><dd>' + escapeHtml(Number(resource.http_code) || t('No response')) + ' ' + escapeHtml(resource.status_text || '') + '</dd><dt>Final URL</dt><dd>' + escapeHtml(resource.final_url || resource.url) + '</dd><dt>Response time</dt><dd>' + escapeHtml(resource.response_time || 0) + 's</dd><dt>Last checked</dt><dd>' + escapeHtml(resource.last_checked || t('Not checked')) + '</dd><dt>Explanation</dt><dd>' + escapeHtml(resource.explanation || '') + '</dd></dl><section class="sblc-evidence-section"><h3>Request history</h3><ul class="sblc-history">' + (history || '<li>No request history.</li>') + '</ul></section>' + (redirects ? '<section class="sblc-evidence-section"><h3>Redirect chain</h3><ul class="sblc-history">' + redirects + '</ul></section>' : '') + '<section class="sblc-evidence-section"><h3>' + escapeHtml(t('Source locations')) + ' (' + escapeHtml((resource.occurrences || []).length) + ')</h3>' + (occurrences || '<p>No source locations remain in the current scan.</p>') + '</section>' + (repairs ? '<section class="sblc-evidence-section"><h3>Repair history</h3><ul class="sblc-history">' + repairs + '</ul></section>' : '') + '</div></aside>');
 		state.drawerOpener = state.drawerOpener || document.activeElement;
 		root.appendChild(drawer);
 		setDrawerBackgroundHidden( true );
@@ -598,6 +606,15 @@
 		});
 	}
 
+	function syncSelection() {
+		var all = root.querySelector('[data-select-all]');
+		if (!all) { return; }
+		var total = root.querySelectorAll('[data-resource-check]').length;
+		var selected = root.querySelectorAll('[data-resource-check]:checked').length;
+		all.checked = total > 0 && selected === total;
+		all.indeterminate = selected > 0 && selected < total;
+	}
+
 	function selectedIds() {
 		return Array.prototype.slice.call(root.querySelectorAll('[data-resource-check]:checked')).map(function (input) { return Number(input.value); });
 	}
@@ -742,6 +759,7 @@
 	root.addEventListener('change', function (event) {
 		if (event.target.hasAttribute('data-type-field')) { state.type = event.target.value; state.page = 1; refresh(); }
 		if (event.target.hasAttribute('data-scope-field')) { state.scope = event.target.value; state.page = 1; refresh(); }
+		if (event.target.hasAttribute('data-resource-check')) { syncSelection(); }
 		if (event.target.hasAttribute('data-select-all')) { root.querySelectorAll('[data-resource-check]').forEach(function (input) { input.checked = event.target.checked; }); }
 	});
 

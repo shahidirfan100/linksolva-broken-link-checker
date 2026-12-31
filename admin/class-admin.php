@@ -257,10 +257,7 @@ final class Admin {
 			<header class="sblc-header">
 				<div class="sblc-brand">
 					<img src="<?php echo esc_url( LINKSOLVA_BLC_PLUGIN_URL . 'assets/images/linksolva-mark.png' ); ?>" alt="" width="42" height="42" />
-					<div>
-						<p class="sblc-eyebrow"><?php esc_html_e( 'LOCAL SITE TOOL', 'linksolva-broken-link-checker' ); ?></p>
-						<h1><?php esc_html_e( 'LinkSolva - Broken Link Checker', 'linksolva-broken-link-checker' ); ?></h1>
-					</div>
+					<h1><?php esc_html_e( 'LinkSolva - Broken Link Checker', 'linksolva-broken-link-checker' ); ?></h1>
 				</div>
 				<nav class="sblc-nav" aria-label="<?php esc_attr_e( 'Plugin navigation', 'linksolva-broken-link-checker' ); ?>">
 					<a class="<?php echo ( ! $settings && ! $history ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=sblc-dashboard' ) ); ?>"><?php esc_html_e( 'Findings', 'linksolva-broken-link-checker' ); ?></a>
@@ -300,7 +297,7 @@ final class Admin {
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename=linksolva-broken-link-checker-findings.csv' );
 		$output = fopen( 'php://output', 'w' );
-		fputcsv( $output, array( 'URL', 'Status', 'Confidence', 'HTTP', 'Type', 'Occurrences', 'Final URL', 'Last Checked', 'Explanation' ) );
+		fputcsv( $output, array( 'URL', 'Status', 'Confidence', 'HTTP', 'Type', 'Occurrences', 'Final URL', 'Last Checked', 'Explanation' ), ',', '"', '\\' );
 		$pages = max( 1, (int) ceil( $list['total'] / 100 ) );
 		for ( $page = 1; $page <= $pages; $page++ ) {
 			if ( 1 !== $page ) {
@@ -316,7 +313,7 @@ final class Admin {
 				);
 			}
 			foreach ( $list['items'] as $item ) {
-				fputcsv( $output, array( $item->url, $item->status, $item->confidence, $item->http_code, $item->resource_type, $item->occurrence_count, $item->final_url, $item->last_checked, $item->explanation ) );
+				fputcsv( $output, array( $item->url, $item->status, $item->confidence, $item->http_code, $item->resource_type, $item->occurrence_count, $item->final_url, $item->last_checked, $item->explanation ), ',', '"', '\\' );
 			}
 		}
 		exit;

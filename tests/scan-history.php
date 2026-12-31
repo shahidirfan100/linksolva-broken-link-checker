@@ -121,6 +121,11 @@ namespace LinkSolva\BrokenLinkChecker {
 		fwrite( STDERR, "History should allow an explicit off setting.\n" );
 		exit( 1 );
 	}
+	foreach ( array( '', 'invalid', null, false, array(), 0.5 ) as $invalid ) {
+		if ( 5 !== Settings::sanitize( array( 'scan_history_limit' => $invalid ) )['scan_history_limit'] ) {
+			throw new \RuntimeException( 'Invalid retention input disabled scan history.' );
+		}
+	}
 	if ( 5 !== Settings::sanitize( array( 'scan_history_limit' => 7 ) )['scan_history_limit'] ) {
 		fwrite( STDERR, "Unsupported history limits should fall back to five.\n" );
 		exit( 1 );

@@ -4,7 +4,7 @@ Tags: broken links, link checker, broken images, redirects, local scanner
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.6
+Stable tag: 1.2.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,13 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * WordPress cron may be delayed or disabled by hosting configuration. The findings screen provides manual worker progress.
 
 == Changelog ==
+
+= 1.2.7 =
+* Show “No response” instead of HTTP 0 after a timeout. Prevent a PHP 8.4 warning during CSV export.
+* Keep saved scans when WordPress rejects a settings change. Only an explicit Off selection disables history.
+* Clear outdated explanations and manual verification flags when reviewing links in bulk. Report failed writes.
+* Identify each checkbox by URL, show partial selections and preserve selected rows during refresh.
+* Improve text contrast, keyboard focus and narrow-screen filters. Reuse status counts for pagination to avoid an extra query.
 
 = 1.2.6 =
 * Updated the tested WordPress version to 7.2 after compatibility checks.
@@ -238,6 +245,9 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 * Added evidence-based HTTP classifications, URL deduplication, bounded scanning, safe repairs, and conflict-aware undo.
 
 == Upgrade Notice ==
+
+= 1.2.7 =
+Protect saved scans when settings fail to save and correct bulk review feedback. No database migration is needed.
 
 = 1.2.6 =
 Records verified WordPress 7.2 compatibility. No changes to saved scans or repair records.
