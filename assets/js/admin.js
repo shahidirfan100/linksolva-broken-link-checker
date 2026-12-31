@@ -180,17 +180,22 @@
 			Array.prototype.forEach.call(currentBody.querySelectorAll('[data-resource-row]'), function (row) {
 				currentRows[row.getAttribute('data-resource-row')] = row;
 			});
-			Array.prototype.forEach.call(nextBody.children, function (nextRow) {
+			Array.prototype.forEach.call(nextBody.children, function (nextRow, index) {
 				var key = nextRow.getAttribute('data-resource-row');
 				var currentRow = key ? currentRows[key] : null;
 				if (currentRow) {
 					if (currentRow.innerHTML !== nextRow.innerHTML) {
-						currentRow.innerHTML = nextRow.innerHTML;
+						Array.from(nextRow.children).forEach(function (cell, column) {
+							var currentCell = currentRow.children[column];
+							if (currentCell.innerHTML !== cell.innerHTML) { currentCell.replaceWith(cell); }
+						});
 					}
-					currentBody.appendChild(currentRow);
+					if (currentBody.children[index] !== currentRow) {
+						currentBody.insertBefore(currentRow, currentBody.children[index] || null);
+					}
 					delete currentRows[key];
 				} else {
-					currentBody.appendChild(nextRow.cloneNode(true));
+					currentBody.insertBefore(nextRow.cloneNode(true), currentBody.children[index] || null);
 				}
 			});
 			Object.keys(currentRows).forEach(function (key) { currentRows[key].remove(); });
@@ -198,6 +203,7 @@
 				currentBody.innerHTML = nextBody.innerHTML;
 			}
 		}
+		syncSelection();
 		patchInner('.sblc-pagination');
 
 		var currentStatus = screen.querySelector('.sblc-scan-status');
@@ -225,6 +231,7 @@
 			var nextFilter = staging.querySelector('[data-action="filter-status"][data-status="' + status + '"]');
 			if (!nextFilter) { return; }
 			filter.className = nextFilter.className;
+			filter.setAttribute('aria-pressed', nextFilter.getAttribute('aria-pressed'));
 			var count = filter.querySelector('.sblc-filter-count');
 			var nextCount = nextFilter.querySelector('.sblc-filter-count');
 			if (count && nextCount && count.textContent !== nextCount.textContent) {
@@ -316,7 +323,7 @@
 			['all', t('All'), filterCounts.all], ['broken', t('Broken'), filterCounts.broken], ['redirect', t('Redirects'), filterCounts.redirect], ['needs_review', t('Needs review'), filterCounts.needs_review], ['blocked', t('Blocked'), filterCounts.blocked], ['healthy', t('Healthy'), filterCounts.healthy], ['ignored', t('Ignored'), filterCounts.ignored]
 		];
 		var filters = statuses.map(function (item) {
-			return '<button type="button" class="sblc-filter ' + (state.status === item[0] ? 'is-active' : '') + '" data-action="filter-status" data-status="' + item[0] + '">' + escapeHtml(item[1]) + '<span class="sblc-filter-count">' + escapeHtml(item[2] || 0) + '</span></button>';
+			return '<button type="button" class="sblc-filter ' + (state.status === item[0] ? 'is-active' : '') + '" data-action="filter-status" aria-pressed="' + (state.status === item[0]) + '" data-status="' + item[0] + '">' + escapeHtml(item[1]) + '<span class="sblc-filter-count">' + escapeHtml(item[2] || 0) + '</span></button>';
 		}).join('');
 		var rows = list.items || [];
 		var table = rows.length ? rows.map(renderRow).join('') : '<tr><td colspan="7"><div class="sblc-empty">' + escapeHtml(t('No findings match these filters.')) + '</div></td></tr>';
@@ -598,6 +605,15 @@
 		});
 	}
 
+	function syncSelection() {
+		var all = root.querySelector('[data-select-all]');
+		if (!all) { return; }
+		var total = root.querySelectorAll('[data-resource-check]').length;
+		var selected = root.querySelectorAll('[data-resource-check]:checked').length;
+		all.checked = total > 0 && selected === total;
+		all.indeterminate = selected > 0 && selected < total;
+	}
+
 	function selectedIds() {
 		return Array.prototype.slice.call(root.querySelectorAll('[data-resource-check]:checked')).map(function (input) { return Number(input.value); });
 	}
@@ -742,6 +758,7 @@
 	root.addEventListener('change', function (event) {
 		if (event.target.hasAttribute('data-type-field')) { state.type = event.target.value; state.page = 1; refresh(); }
 		if (event.target.hasAttribute('data-scope-field')) { state.scope = event.target.value; state.page = 1; refresh(); }
+		if (event.target.hasAttribute('data-resource-check')) { syncSelection(); }
 		if (event.target.hasAttribute('data-select-all')) { root.querySelectorAll('[data-resource-check]').forEach(function (input) { input.checked = event.target.checked; }); }
 	});
 

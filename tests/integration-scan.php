@@ -116,6 +116,12 @@ sblc_assert( 200 === $response->get_status() && 2 === $data['filter_counts']['al
 $wpdb->update( $tables['resources'], array( 'status' => 'healthy' ), array( 'id' => $ids[1] ) );
 $data = rest_do_request( $filtered )->get_data();
 sblc_assert( 2 === $data['filter_counts']['healthy'] && 2 === $data['total'] && 2 === count( $data['items'] ), 'Live status counts and results did not refresh.' );
+foreach ( array( 'timeout', 'needs_review', 'pending' ) as $status ) {
+	Database::update_resource( $ids[1], array( 'status' => 'needs_review' === $status ? 'timeout' : $status ) );
+	$filtered->set_param( 'status', $status );
+	$data = rest_do_request( $filtered )->get_data();
+	sblc_assert( 1 === $data['total'] && 1 === count( $data['items'] ), 'Incorrect pagination for ' . $status );
+}
 $bulk = new WP_REST_Request( 'POST', '/sblc/v1/resources/bulk' );
 $bulk->set_param( 'ids', array( $ids[0], $ids[0] ) );
 Database::update_resource( $ids[0], array( 'manual_verified' => 1 ) );

@@ -257,10 +257,7 @@ final class Admin {
 			<header class="sblc-header">
 				<div class="sblc-brand">
 					<img src="<?php echo esc_url( LINKSOLVA_BLC_PLUGIN_URL . 'assets/images/linksolva-mark.png' ); ?>" alt="" width="42" height="42" />
-					<div>
-						<p class="sblc-eyebrow"><?php esc_html_e( 'LOCAL SITE TOOL', 'linksolva-broken-link-checker' ); ?></p>
-						<h1><?php esc_html_e( 'LinkSolva - Broken Link Checker', 'linksolva-broken-link-checker' ); ?></h1>
-					</div>
+					<h1><?php esc_html_e( 'LinkSolva - Broken Link Checker', 'linksolva-broken-link-checker' ); ?></h1>
 				</div>
 				<nav class="sblc-nav" aria-label="<?php esc_attr_e( 'Plugin navigation', 'linksolva-broken-link-checker' ); ?>">
 					<a class="<?php echo ( ! $settings && ! $history ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=sblc-dashboard' ) ); ?>"><?php esc_html_e( 'Findings', 'linksolva-broken-link-checker' ); ?></a>

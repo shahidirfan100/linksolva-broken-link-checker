@@ -595,10 +595,6 @@ msgstr ""
 msgid "Stop the current scan after its active bounded request?"
 msgstr ""
 
-#: admin/class-admin.php:205
-msgid "LOCAL SITE TOOL"
-msgstr ""
-
 #: admin/class-admin.php:209
 msgid "Plugin navigation"
 msgstr ""

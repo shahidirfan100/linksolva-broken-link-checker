@@ -115,7 +115,8 @@ No. Styles and scripts are loaded only on the plugin's WordPress admin screens.
 = Unreleased =
 * Keep saved scans when WordPress rejects a settings change. Only an explicit Off selection disables history.
 * Clear outdated explanations and manual verification flags when reviewing links in bulk. Report failed writes.
-* Identify each finding checkbox by its URL for screen reader users.
+* Identify each checkbox by URL, show partial selections and preserve selected rows during refresh.
+* Improve text contrast, keyboard focus and narrow-screen filters. Reuse status counts for pagination to avoid an extra query.
 
 = 1.2.6 =
 * Updated the tested WordPress version to 7.2 after compatibility checks.
